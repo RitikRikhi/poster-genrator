@@ -1,0 +1,528 @@
+import {
+  PASS_TEMPLATE_CONFIG,
+  type PassTemplateConfig,
+  type PhotoSlotConfig,
+  type TextSlotConfig,
+} from '../config/passTemplate';
+import {
+  UNIVERSITY_FONT_PRESETS,
+  resolveUniversityFontPreset,
+  type UniversityFontPresetId,
+} from '../data/universities';
+
+export interface PassData {
+  fullName: string;
+  university: string;
+  /** Optional explicit font preset override; defaults to auto-matched preset */
+  universityFontPreset?: UniversityFontPresetId;
+  photoUrl: string;
+}
+
+export interface RenderedPassResult {
+  dataUrl: string;
+  blob: Blob;
+  width: number;
+  height: number;
+  filename: string;
+}
+
+/**
+ * Validate an uploaded photograph before reading it into memory.
+ * Returns an error message string if invalid, or null if valid.
+ */
+export function validatePhotoFile(
+  file: File,
+  config: PassTemplateConfig = PASS_TEMPLATE_CONFIG
+): string | null {
+  if (!config.validation.allowedTypes.includes(file.type)) {
+    return 'Please upload a valid image file (JPG, PNG, or WebP).';
+  }
+  const maxBytes = config.validation.maxFileSizeMB * 1024 * 1024;
+  if (file.size > maxBytes) {
+    return `Image is too large. Please choose a photo under ${config.validation.maxFileSizeMB} MB.`;
+  }
+  if (file.size === 0) {
+    return 'The selected file appears to be empty. Please choose another photograph.';
+  }
+  return null;
+}
+
+/**
+ * Create a clean, filesystem-safe filename slug from the participant's name.
+ */
+export function createPassFilename(
+  fullName: string,
+  prefix: string = PASS_TEMPLATE_CONFIG.outputFilePrefix
+): string {
+  const slug = fullName
+    .toLowerCase()
+    .trim()
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '')
+    .slice(0, 40);
+  return `${prefix}-${slug || 'attendee'}.png`;
+}
+
+export function loadImage(src: string): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.decoding = 'async';
+    img.onload = () => resolve(img);
+    img.onerror = () =>
+      reject(new Error(`Could not load image asset: ${src}`));
+    img.src = src;
+  });
+}
+
+export function traceRoundedRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number
+): void {
+  const radius = Math.min(r, w / 2, h / 2);
+  ctx.beginPath();
+  ctx.moveTo(x + radius, y);
+  ctx.arcTo(x + w, y, x + w, y + h, radius);
+  ctx.arcTo(x + w, y + h, x, y + h, radius);
+  ctx.arcTo(x, y + h, x, y, radius);
+  ctx.arcTo(x, y, x + w, y, radius);
+  ctx.closePath();
+}
+
+function tracePhotoClip(
+  ctx: CanvasRenderingContext2D,
+  slot: PhotoSlotConfig,
+  x: number,
+  y: number,
+  w: number,
+  h: number
+): void {
+  if (slot.shape === 'circle') {
+    ctx.beginPath();
+    ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, Math.PI * 2);
+    ctx.closePath();
+    return;
+  }
+  if (slot.shape === 'octagon') {
+    const c = ((slot.chamferPercent ?? 10.6) / 100) * w;
+    ctx.beginPath();
+    ctx.moveTo(x + c, y);
+    ctx.lineTo(x + w - c, y);
+    ctx.lineTo(x + w, y + c);
+    ctx.lineTo(x + w, y + h - c);
+    ctx.lineTo(x + w - c, y + h);
+    ctx.lineTo(x + c, y + h);
+    ctx.lineTo(x, y + h - c);
+    ctx.lineTo(x, y + c);
+    ctx.closePath();
+    return;
+  }
+  if (slot.shape === 'rounded') {
+    const radius = (slot.borderRadiusPercent / 100) * w;
+    traceRoundedRect(ctx, x, y, w, h, radius);
+    return;
+  }
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.closePath();
+}
+
+function drawCoverImage(
+  ctx: CanvasRenderingContext2D,
+  img: HTMLImageElement,
+  dx: number,
+  dy: number,
+  dw: number,
+  dh: number,
+  objectPositionY: number
+): void {
+  const imgRatio = img.naturalWidth / img.naturalHeight;
+  const boxRatio = dw / dh;
+
+  let sx = 0;
+  let sy = 0;
+  let sw = img.naturalWidth;
+  let sh = img.naturalHeight;
+
+  if (imgRatio > boxRatio) {
+    sw = img.naturalHeight * boxRatio;
+    sx = (img.naturalWidth - sw) / 2;
+  } else {
+    sh = img.naturalWidth / boxRatio;
+    const clampedPos = Math.max(0, Math.min(1, objectPositionY));
+    sy = (img.naturalHeight - sh) * clampedPos;
+  }
+
+  ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+}
+
+function transformText(
+  text: string,
+  transform?: TextSlotConfig['textTransform']
+): string {
+  const trimmed = text.trim();
+  if (transform === 'uppercase') return trimmed.toUpperCase();
+  if (transform === 'capitalize') {
+    return trimmed.replace(/\b\w/g, (ch) => ch.toUpperCase());
+  }
+  return trimmed;
+}
+
+function wrapTextLines(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number
+): string[] {
+  const words = text.split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+
+  const lines: string[] = [];
+  let current = '';
+
+  for (const word of words) {
+    const candidate = current ? `${current} ${word}` : word;
+    if (ctx.measureText(candidate).width <= maxWidth) {
+      current = candidate;
+      continue;
+    }
+
+    if (current) {
+      lines.push(current);
+      current = '';
+    }
+
+    if (ctx.measureText(word).width > maxWidth) {
+      let chunk = '';
+      for (const char of word) {
+        const nextChunk = chunk + char;
+        if (chunk && ctx.measureText(nextChunk).width > maxWidth) {
+          lines.push(chunk);
+          chunk = char;
+        } else {
+          chunk = nextChunk;
+        }
+      }
+      current = chunk;
+    } else {
+      current = word;
+    }
+  }
+
+  if (current) lines.push(current);
+  return lines;
+}
+
+function truncateLineWithEllipsis(
+  ctx: CanvasRenderingContext2D,
+  line: string,
+  maxWidth: number
+): string {
+  const ellipsis = '…';
+  if (ctx.measureText(line).width <= maxWidth) return line;
+  let trimmed = line;
+  while (trimmed.length > 0 && ctx.measureText(trimmed + ellipsis).width > maxWidth) {
+    trimmed = trimmed.slice(0, -1).trimEnd();
+  }
+  return trimmed + ellipsis;
+}
+
+function setLetterSpacing(ctx: CanvasRenderingContext2D, value: string): void {
+  if ('letterSpacing' in ctx) {
+    (ctx as CanvasRenderingContext2D & { letterSpacing: string }).letterSpacing = value;
+  }
+}
+
+function drawFittedText(
+  ctx: CanvasRenderingContext2D,
+  rawText: string,
+  slot: TextSlotConfig,
+  canvasWidth: number,
+  canvasHeight: number
+): void {
+  const text = transformText(rawText, slot.textTransform);
+  if (!text) return;
+
+  const boxX = (slot.x / 100) * canvasWidth;
+  const boxY = (slot.y / 100) * canvasHeight;
+  const boxW = (slot.width / 100) * canvasWidth;
+  const boxH = (slot.maxHeight / 100) * canvasHeight;
+
+  const maxFontSize = (slot.fontSizePercent / 100) * canvasWidth;
+  const minFontSize = (slot.minFontSizePercent / 100) * canvasWidth;
+
+  let chosenSize = maxFontSize;
+  let chosenLines: string[] = [text];
+
+  const step = Math.max(1, maxFontSize * 0.03);
+  for (let size = maxFontSize; size >= minFontSize; size -= step) {
+    ctx.font = `${slot.fontWeight} ${size}px ${slot.fontFamily}`;
+    setLetterSpacing(ctx, slot.letterSpacingEm !== undefined ? `${slot.letterSpacingEm}em` : '0px');
+
+    const lines = wrapTextLines(ctx, text, boxW);
+    const totalHeight = lines.length * size * slot.lineHeight;
+    const fitsLines = lines.length <= slot.maxLines;
+    const fitsHeight = totalHeight <= boxH || lines.length === 1;
+
+    chosenSize = size;
+    chosenLines = lines;
+
+    if (fitsLines && fitsHeight) break;
+  }
+
+  ctx.font = `${slot.fontWeight} ${chosenSize}px ${slot.fontFamily}`;
+  setLetterSpacing(ctx, slot.letterSpacingEm !== undefined ? `${slot.letterSpacingEm}em` : '0px');
+
+  if (chosenLines.length > slot.maxLines) {
+    const truncated = chosenLines.slice(0, slot.maxLines);
+    const overflow = chosenLines.slice(slot.maxLines).join(' ');
+    const lastIdx = slot.maxLines - 1;
+    truncated[lastIdx] = truncateLineWithEllipsis(
+      ctx,
+      `${truncated[lastIdx]} ${overflow}`,
+      boxW
+    );
+    chosenLines = truncated;
+  }
+
+  ctx.fillStyle = slot.color;
+  ctx.textBaseline = 'top';
+
+  let anchorX = boxX;
+  if (slot.align === 'center') {
+    ctx.textAlign = 'center';
+    anchorX = boxX + boxW / 2;
+  } else if (slot.align === 'right') {
+    ctx.textAlign = 'right';
+    anchorX = boxX + boxW;
+  } else {
+    ctx.textAlign = 'left';
+  }
+
+  const lineStep = chosenSize * slot.lineHeight;
+  const totalTextHeight = chosenLines.length * lineStep;
+  const startY =
+    slot.verticalAlign === 'middle'
+      ? boxY + (boxH - totalTextHeight) / 2 + chosenSize * 0.05
+      : boxY;
+
+  if (slot.shadowColor) {
+    ctx.save();
+    ctx.shadowColor = slot.shadowColor;
+    ctx.shadowBlur = Math.max(4, canvasWidth * 0.008);
+    chosenLines.forEach((line, idx) => {
+      ctx.fillText(line, anchorX, startY + idx * lineStep);
+    });
+    ctx.restore();
+  } else {
+    chosenLines.forEach((line, idx) => {
+      ctx.fillText(line, anchorX, startY + idx * lineStep);
+    });
+  }
+
+  setLetterSpacing(ctx, '0px');
+}
+
+/**
+ * Explicitly request every font face required for the pass slots before
+ * drawing onto the HTML5 Canvas to prevent silent system-font fallback.
+ */
+async function ensurePassFontsLoaded(config: PassTemplateConfig): Promise<void> {
+  if (typeof document === 'undefined' || !document.fonts) return;
+
+  const { name } = config.slots;
+  const requests = [
+    `${name.fontWeight} 48px ${name.fontFamily}`,
+    '400 32px "Libre Baskerville"',
+    '700 32px "Libre Baskerville"',
+    '600 32px "Oswald"',
+    '700 32px "Oswald"',
+    'italic 700 48px "Oswald"',
+    '600 32px "Montserrat"',
+    'italic 800 44px "Montserrat"',
+    '700 16px "Montserrat"',
+    '800 16px "Montserrat"',
+    '400 16px "Poppins"',
+    '600 16px "Poppins"',
+  ];
+
+  await Promise.allSettled(
+    requests.map((fontSpec) => document.fonts.load(fontSpec))
+  );
+  await document.fonts.ready;
+}
+
+/**
+ * Composite the official YUVAAN pass template, attendee photo, ribbon badge,
+ * full name, and university name directly onto an offscreen HTML5 Canvas at
+ * crisp high resolution (1080 × 1350 PNG).
+ */
+export async function renderPassToPng(
+  data: PassData,
+  config: PassTemplateConfig = PASS_TEMPLATE_CONFIG
+): Promise<RenderedPassResult> {
+  await ensurePassFontsLoaded(config);
+
+  const [templateImg, photoImg] = await Promise.all([
+    loadImage(config.templateUrl).catch(() => {
+      throw new Error(
+        'Could not load the pass template image. Please ensure the template file is available.'
+      );
+    }),
+    loadImage(data.photoUrl).catch(() => {
+      throw new Error(
+        'Could not read your uploaded photograph. Please try choosing another image.'
+      );
+    }),
+  ]);
+
+  const width = Math.max(config.exportWidth, templateImg.naturalWidth || config.fallbackWidth);
+  const height = Math.max(config.exportHeight, templateImg.naturalHeight || config.fallbackHeight);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) {
+    throw new Error('Your browser could not initialize the image generator. Please try again.');
+  }
+
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+
+  // 1. Draw the official designer template preserving original colors
+  ctx.drawImage(templateImg, 0, 0, width, height);
+
+  // 2. Draw uploaded photograph clipped flush inside the octagonal frame
+  const pSlot = config.slots.photo;
+  const px = (pSlot.x / 100) * width;
+  const py = (pSlot.y / 100) * height;
+  const pw = (pSlot.width / 100) * width;
+  const ph = (pSlot.height / 100) * height;
+
+  ctx.save();
+  tracePhotoClip(ctx, pSlot, px, py, pw, ph);
+  ctx.clip();
+  drawCoverImage(ctx, photoImg, px, py, pw, ph, pSlot.objectPositionY);
+  ctx.restore();
+
+  if (pSlot.borderColor && pSlot.borderWidthPercent) {
+    const borderPx = (pSlot.borderWidthPercent / 100) * width;
+    ctx.save();
+    tracePhotoClip(ctx, pSlot, px, py, pw, ph);
+    ctx.strokeStyle = pSlot.borderColor;
+    ctx.lineWidth = borderPx;
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 3. Draw official headline ("I AM ATTENDING / YUVAAN 2026–27!!")
+  if (config.headline) {
+    const hl = config.headline;
+    const fontSize = (hl.fontSizePercent / 100) * width;
+    const cx = ((hl.x + hl.width / 2) / 100) * width;
+    const startY = (hl.y / 100) * height;
+    const boxH = (hl.height / 100) * height;
+    const lineStep = fontSize * hl.lineHeight;
+    const totalH = hl.lines.length * lineStep;
+    const firstY = startY + (boxH - totalH) / 2 + fontSize * 0.05;
+
+    ctx.save();
+    ctx.font = `${hl.italic ? 'italic ' : ''}${hl.fontWeight} ${fontSize}px ${hl.fontFamily}`;
+    setLetterSpacing(ctx, `${hl.letterSpacingEm}em`);
+    ctx.fillStyle = hl.color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'top';
+    hl.lines.forEach((line, idx) => {
+      ctx.fillText(line, cx, firstY + idx * lineStep);
+    });
+    ctx.restore();
+    setLetterSpacing(ctx, '0px');
+  }
+
+  // 4. Draw optional ribbon label if configured
+  if (config.ribbonBadge) {
+    const rb = config.ribbonBadge;
+    const fontSize = (rb.fontSizePercent / 100) * width;
+    const cx = ((rb.x + rb.width / 2) / 100) * width;
+    const cy = ((rb.y + rb.height / 2) / 100) * height;
+    ctx.save();
+    ctx.font = `${rb.italic ? 'italic ' : ''}${rb.fontWeight} ${fontSize}px ${rb.fontFamily}`;
+    setLetterSpacing(ctx, `${rb.letterSpacingEm}em`);
+    ctx.fillStyle = rb.color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.shadowColor = 'rgba(20, 0, 35, 0.55)';
+    ctx.shadowBlur = Math.max(4, width * 0.008);
+    ctx.fillText(rb.text, cx, cy);
+    ctx.restore();
+    setLetterSpacing(ctx, '0px');
+  }
+
+  // 4. Optional accent bar strictly in placeholder template mode
+  if (config.isPlaceholderTemplate && config.placeholderDivider) {
+    const div = config.placeholderDivider;
+    const dw = (div.width / 100) * width;
+    const dh = Math.max(2, (div.height / 100) * height);
+    const dx = (width - dw) / 2;
+    const dy = (div.y / 100) * height;
+    ctx.fillStyle = div.color;
+    traceRoundedRect(ctx, dx, dy, dw, dh, dh / 2);
+    ctx.fill();
+  }
+
+  // 5. Draw participant's Full Name & University (using matched institutional font preset)
+  const uniPreset = data.universityFontPreset
+    ? UNIVERSITY_FONT_PRESETS[data.universityFontPreset]
+    : resolveUniversityFontPreset(data.university);
+
+  const universitySlot: TextSlotConfig = {
+    ...config.slots.university,
+    fontFamily: uniPreset.fontFamily,
+    fontWeight: uniPreset.fontWeight,
+    fontSizePercent: config.slots.university.fontSizePercent * uniPreset.sizeScale,
+    minFontSizePercent:
+      config.slots.university.minFontSizePercent * uniPreset.sizeScale,
+    letterSpacingEm: uniPreset.letterSpacingEm,
+    textTransform: uniPreset.textTransform,
+  };
+
+  drawFittedText(ctx, data.fullName, config.slots.name, width, height);
+  drawFittedText(ctx, data.university, universitySlot, width, height);
+
+  // 6. Export lossless high-resolution PNG blob & data URL
+  const blob = await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob(
+      (result) => {
+        if (result) resolve(result);
+        else reject(new Error('Failed to export PNG image. Please try again.'));
+      },
+      'image/png',
+      1.0
+    );
+  });
+
+  const dataUrl = canvas.toDataURL('image/png', 1.0);
+  const filename = createPassFilename(data.fullName, config.outputFilePrefix);
+
+  return { dataUrl, blob, width, height, filename };
+}
+
+/**
+ * Trigger a clean browser download for the generated high-resolution PNG blob.
+ */
+export function downloadPassBlob(blob: Blob, filename: string): void {
+  const objectUrl = URL.createObjectURL(blob);
+  const anchor = document.createElement('a');
+  anchor.href = objectUrl;
+  anchor.download = filename;
+  anchor.rel = 'noopener';
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  window.setTimeout(() => URL.revokeObjectURL(objectUrl), 1500);
+}

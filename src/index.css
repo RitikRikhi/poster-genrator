@@ -1,0 +1,221 @@
+@import "tailwindcss";
+
+@theme {
+  /* Official YUVAAN 2026–27 Typography System (Brochure-Matched Approximations) */
+  --font-sans: "Poppins", system-ui, -apple-system, sans-serif;
+  --font-display: "Montserrat", "Poppins", system-ui, sans-serif;
+  --font-condensed: "Oswald", "Montserrat", sans-serif;
+  --font-serif: "Libre Baskerville", Georgia, serif;
+  --font-document: "Times New Roman", Times, serif;
+
+  /* Official YUVAAN 2026–27 Wine / Crimson / Magenta / Amber Palette */
+  --color-yuvaan-maroon-deep: #1a0106;
+  --color-yuvaan-maroon-dark: #2c030c;
+  --color-yuvaan-maroon: #640233;
+  --color-yuvaan-magenta: #c42372;
+  --color-yuvaan-violet: #48005c;
+  --color-yuvaan-red: #a0133e;
+  --color-yuvaan-well: #1a030a;
+  --color-yuvaan-navy: #0f2d59;
+  --color-yuvaan-navy-dark: #0a1f3e;
+  --color-yuvaan-orange: #f48c25;
+  --color-yuvaan-gold: #f7a928;
+  --color-yuvaan-ivory: #faf3ef;
+  --color-yuvaan-muted: #d2b6bd;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: #1c0207;
+    color: var(--color-yuvaan-ivory);
+    color-scheme: dark;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: #1e0208;
+    /* Deep wine-crimson fading gracefully into plum-magenta & warm amber highlights */
+    background-image:
+      radial-gradient(ellipse 68% 52% at 18% 8%, rgba(160, 19, 62, 0.34), transparent 62%),
+      radial-gradient(ellipse 56% 48% at 92% 4%, rgba(72, 0, 92, 0.42), transparent 60%),
+      radial-gradient(ellipse 60% 45% at 88% 88%, rgba(183, 59, 24, 0.24), transparent 62%),
+      radial-gradient(ellipse 55% 42% at 8% 86%, rgba(100, 2, 51, 0.38), transparent 60%),
+      linear-gradient(155deg, #270209 0%, #3d0413 38%, #4c061d 68%, #22020b 100%);
+    background-attachment: fixed;
+  }
+}
+
+/* Clean keyboard-only focus styling (prevents double ring on inputs) */
+button:focus-visible,
+a:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--color-yuvaan-gold);
+  outline-offset: 2px;
+}
+
+/* Subtle dark-wine dot mat framing the original pass artwork */
+.preview-mat {
+  background-color: #160208;
+  background-image: radial-gradient(rgba(244, 140, 37, 0.11) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+
+/* Translucent deep wine card elevation letting soft arcs glow at edges */
+.yuvaan-card {
+  background: linear-gradient(
+    180deg,
+    rgba(46, 6, 20, 0.88) 0%,
+    rgba(29, 3, 12, 0.92) 100%
+  );
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(196, 68, 126, 0.26);
+  box-shadow:
+    0 24px 56px -22px rgba(0, 0, 0, 0.82),
+    inset 0 1px 0 rgba(255, 198, 214, 0.09);
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes floatSlow {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes floatReverse {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(8px);
+  }
+}
+
+@keyframes auraDriftOne {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.48;
+  }
+  50% {
+    transform: translate3d(4vw, 3vh, 0) scale(1.12);
+    opacity: 0.68;
+  }
+}
+
+@keyframes auraDriftTwo {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.06);
+    opacity: 0.42;
+  }
+  50% {
+    transform: translate3d(-4vw, -3vh, 0) scale(0.96);
+    opacity: 0.62;
+  }
+}
+
+@keyframes spinUltraSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes streakPulse {
+  0%,
+  100% {
+    opacity: 0.36;
+  }
+  50% {
+    opacity: 0.68;
+  }
+}
+
+@keyframes moteRise {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.75);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.72;
+  }
+  80% {
+    opacity: 0.48;
+  }
+  100% {
+    transform: translate3d(18px, -110px, 0) scale(1.05);
+    opacity: 0;
+  }
+}
+
+.animate-fade-up {
+  animation: fadeSlideUp 0.28s ease-out both;
+}
+
+.animate-float-slow {
+  animation: floatSlow 9s ease-in-out infinite;
+}
+
+.animate-float-reverse {
+  animation: floatReverse 11s ease-in-out infinite;
+}
+
+.animate-aura-one {
+  animation: auraDriftOne 18s ease-in-out infinite;
+}
+
+.animate-aura-two {
+  animation: auraDriftTwo 22s ease-in-out infinite;
+}
+
+.animate-spin-slow {
+  animation: spinUltraSlow 75s linear infinite;
+}
+
+.animate-spin-slow-reverse {
+  animation: spinUltraSlow 95s linear infinite reverse;
+}
+
+.animate-streak-pulse {
+  animation: streakPulse 7s ease-in-out infinite;
+}
+
+.animate-mote {
+  animation: moteRise linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-float-slow,
+  .animate-float-reverse,
+  .animate-aura-one,
+  .animate-aura-two,
+  .animate-spin-slow,
+  .animate-spin-slow-reverse,
+  .animate-streak-pulse,
+  .animate-mote {
+    animation: none;
+  }
+}
