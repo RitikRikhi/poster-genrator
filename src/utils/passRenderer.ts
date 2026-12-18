@@ -10,12 +10,67 @@ import {
   type UniversityFontPresetId,
 } from '../data/universities';
 
+export interface PhotoTransform {
+  /** Zoom multiplier (1 = fill frame cleanly, up to 2.5) */
+  zoom: number;
+  /** Horizontal pan offset as fraction of frame width (clamped to avoid gaps) */
+  offsetX: number;
+  /** Vertical pan offset as fraction of frame height (clamped to avoid gaps) */
+  offsetY: number;
+}
+
+export const DEFAULT_PHOTO_TRANSFORM: PhotoTransform = {
+  zoom: 1,
+  offsetX: 0,
+  offsetY: 0,
+};
+
 export interface PassData {
   fullName: string;
   university: string;
   /** Optional explicit font preset override; defaults to auto-matched preset */
   universityFontPreset?: UniversityFontPresetId;
   photoUrl: string;
+  photoTransform?: PhotoTransform;
+}
+
+/**
+ * Compute exact cover-fit + pan/zoom placement inside the photo frame.
+ * Shared verbatim by BOTH the live CSS preview and the HTML5 Canvas export
+ * so downloaded PNG framing matches the preview pixel-for-pixel, with zero gaps.
+ */
+export function computePhotoPlacement(
+  imgW: number,
+  imgH: number,
+  boxW: number,
+  boxH: number,
+  objectPositionY: number,
+  transform: PhotoTransform = DEFAULT_PHOTO_TRANSFORM
+): { left: number; top: number; width: number; height: number } {
+  const safeImgW = Math.max(1, imgW);
+  const safeImgH = Math.max(1, imgH);
+  const zoom = Math.max(1, Math.min(2.5, transform.zoom || 1));
+
+  const baseScale = Math.max(boxW / safeImgW, boxH / safeImgH);
+  const drawW = safeImgW * baseScale * zoom;
+  const drawH = safeImgH * baseScale * zoom;
+
+  const slackX = Math.max(0, drawW - boxW);
+  const slackY = Math.max(0, drawH - boxH);
+
+  const baseLeft = -slackX * 0.5;
+  const baseTop = -slackY * Math.max(0, Math.min(1, objectPositionY));
+
+  const clampedLeft = Math.max(
+    -slackX,
+    Math.min(0, baseLeft + transform.offsetX * boxW)
+  );
+  const clampedTop = Math.max(
+    -slackY,
+    Math.min(0, baseTop + transform.offsetY * boxH)
+  );
+
+  return { left: clampedLeft, top: clampedTop, width: drawW, height: drawH };
 }
 
 export interface RenderedPassResult {
@@ -138,26 +193,24 @@ function drawCoverImage(
   dy: number,
   dw: number,
   dh: number,
-  objectPositionY: number
+  objectPositionY: number,
+  transform: PhotoTransform = DEFAULT_PHOTO_TRANSFORM
 ): void {
-  const imgRatio = img.naturalWidth / img.naturalHeight;
-  const boxRatio = dw / dh;
-
-  let sx = 0;
-  let sy = 0;
-  let sw = img.naturalWidth;
-  let sh = img.naturalHeight;
-
-  if (imgRatio > boxRatio) {
-    sw = img.naturalHeight * boxRatio;
-    sx = (img.naturalWidth - sw) / 2;
-  } else {
-    sh = img.naturalWidth / boxRatio;
-    const clampedPos = Math.max(0, Math.min(1, objectPositionY));
-    sy = (img.naturalHeight - sh) * clampedPos;
-  }
-
-  ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+  const placement = computePhotoPlacement(
+    img.naturalWidth,
+    img.naturalHeight,
+    dw,
+    dh,
+    objectPositionY,
+    transform
+  );
+  ctx.drawImage(
+    img,
+    dx + placement.left,
+    dy + placement.top,
+    placement.width,
+    placement.height
+  );
 }
 
 function transformText(
@@ -407,7 +460,16 @@ export async function renderPassToPng(
   ctx.save();
   tracePhotoClip(ctx, pSlot, px, py, pw, ph);
   ctx.clip();
-  drawCoverImage(ctx, photoImg, px, py, pw, ph, pSlot.objectPositionY);
+  drawCoverImage(
+    ctx,
+    photoImg,
+    px,
+    py,
+    pw,
+    ph,
+    pSlot.objectPositionY,
+    data.photoTransform ?? DEFAULT_PHOTO_TRANSFORM
+  );
   ctx.restore();
 
   if (pSlot.borderColor && pSlot.borderWidthPercent) {

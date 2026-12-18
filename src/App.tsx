@@ -7,9 +7,11 @@ import { PassPreview } from './components/PassPreview';
 import type { UniversityFontMode } from './components/UniversitySelect';
 import { PASS_TEMPLATE_CONFIG } from './config/passTemplate';
 import {
+  DEFAULT_PHOTO_TRANSFORM,
   downloadPassBlob,
   renderPassToPng,
   validatePhotoFile,
+  type PhotoTransform,
   type RenderedPassResult,
 } from './utils/passRenderer';
 
@@ -21,6 +23,9 @@ export default function App() {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [photoName, setPhotoName] = useState<string | null>(null);
   const [photoSize, setPhotoSize] = useState<number | null>(null);
+  const [photoTransform, setPhotoTransform] = useState<PhotoTransform>(
+    DEFAULT_PHOTO_TRANSFORM
+  );
   const [errors, setErrors] = useState<FormErrors>({});
   const [isGenerating, setIsGenerating] = useState(false);
   const [generatedPass, setGeneratedPass] = useState<RenderedPassResult | null>(null);
@@ -72,6 +77,7 @@ export default function App() {
     setPhotoUrl(nextUrl);
     setPhotoName(file.name);
     setPhotoSize(file.size);
+    setPhotoTransform(DEFAULT_PHOTO_TRANSFORM);
     invalidateGeneratedPass();
     setErrors((prev) => ({ ...prev, photo: undefined, general: undefined }));
   };
@@ -83,6 +89,7 @@ export default function App() {
     setPhotoUrl(null);
     setPhotoName(null);
     setPhotoSize(null);
+    setPhotoTransform(DEFAULT_PHOTO_TRANSFORM);
     invalidateGeneratedPass();
     setErrors((prev) => ({ ...prev, photo: undefined, general: undefined }));
   };
@@ -121,6 +128,7 @@ export default function App() {
         universityFontPreset:
           universityFontMode === 'auto' ? undefined : universityFontMode,
         photoUrl: photoUrl!,
+        photoTransform,
       });
 
       setGeneratedPass(result);
@@ -160,6 +168,7 @@ export default function App() {
     setPhotoUrl(null);
     setPhotoName(null);
     setPhotoSize(null);
+    setPhotoTransform(DEFAULT_PHOTO_TRANSFORM);
     setErrors({});
     setGeneratedPass(null);
     window.setTimeout(() => {
@@ -215,8 +224,10 @@ export default function App() {
               university={university}
               universityFontMode={universityFontMode}
               photoUrl={photoUrl}
+              photoTransform={photoTransform}
               generatedPass={generatedPass}
               isGenerating={isGenerating}
+              onPhotoTransformChange={setPhotoTransform}
               onDownload={handleDownload}
               onReset={handleReset}
             />
