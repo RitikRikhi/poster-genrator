@@ -232,13 +232,13 @@ export const STANDARD_PASS_TEMPLATE: PassTemplateConfig = {
   fromConnector: {
     text: 'from',
     centerX: 71.4,
-    y: 55.9,
-    height: 3.0,
-    lineWidthPercent: 6.2,
-    lineColor: 'rgba(122, 18, 48, 0.42)',
+    y: 54.85,
+    height: 3.6,
+    lineWidthPercent: 7.0,
+    lineColor: 'rgba(122, 18, 48, 0.45)',
     color: '#8E1C40',
     fontFamily: '"Libre Baskerville", Georgia, serif',
-    fontSizePercent: 2.35,
+    fontSizePercent: 3.05,
   },
   rolePill: {
     centerX: 71.4,
@@ -289,9 +289,9 @@ export const STANDARD_PASS_TEMPLATE: PassTemplateConfig = {
     university: {
       /** Clean balanced hero zone below "— from —" and above the role badge */
       x: 47.4,
-      y: 59.8,
+      y: 60.2,
       width: 48.0,
-      maxHeight: 11.2,
+      maxHeight: 10.8,
       align: 'center',
       verticalAlign: 'middle',
       fontFamily: '"Oswald", "Montserrat", sans-serif',
@@ -332,13 +332,13 @@ export const TEAM_MANAGER_PASS_TEMPLATE: PassTemplateConfig = {
   fromConnector: {
     text: 'from',
     centerX: 70.5,
-    y: 58.2,
-    height: 2.8,
-    lineWidthPercent: 6.0,
-    lineColor: 'rgba(91, 6, 30, 0.36)',
+    y: 57.0,
+    height: 3.6,
+    lineWidthPercent: 6.8,
+    lineColor: 'rgba(91, 6, 30, 0.4)',
     color: '#8E1C40',
     fontFamily: '"Libre Baskerville", Georgia, serif',
-    fontSizePercent: 2.2,
+    fontSizePercent: 2.95,
   },
   validation: SHARED_VALIDATION,
   slots: {
@@ -357,9 +357,9 @@ export const TEAM_MANAGER_PASS_TEMPLATE: PassTemplateConfig = {
     name: {
       /** Centered on the right cream panel axis (70.54%) below "— 2026-27 —" */
       x: 46.5,
-      y: 49.4,
+      y: 49.0,
       width: 48.0,
-      maxHeight: 7.0,
+      maxHeight: 6.8,
       align: 'center',
       verticalAlign: 'middle',
       fontFamily: '"Libre Baskerville", Georgia, serif',
@@ -376,7 +376,7 @@ export const TEAM_MANAGER_PASS_TEMPLATE: PassTemplateConfig = {
     university: {
       /** Centered cleanly between "— from —" and the official AIU seal */
       x: 46.5,
-      y: 61.6,
+      y: 61.8,
       width: 48.0,
       maxHeight: 8.8,
       align: 'center',
