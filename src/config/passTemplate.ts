@@ -208,13 +208,13 @@ export const STANDARD_PASS_TEMPLATE: PassTemplateConfig = {
     italic: true,
   },
   logoOverlay: {
-    /** Official AIU seal centered neatly below the octagonal photo frame */
+    /** Official AIU seal centered dead-under the octagonal photo frame */
     src: '/assets/aiu-seal-badge.png',
     alt: 'Association of Indian Universities',
-    x: 18.88,
-    y: 75.6,
-    widthPercent: 14.0,
-    ringColor: 'rgba(255, 255, 255, 0.82)',
+    x: 17.13,
+    y: 77.6,
+    widthPercent: 17.5,
+    ringColor: 'rgba(255, 255, 255, 0.86)',
   },
   rolePill: {
     centerX: 71.4,
@@ -298,13 +298,13 @@ export const TEAM_MANAGER_PASS_TEMPLATE: PassTemplateConfig = {
   exportHeight: 1350,
   outputFilePrefix: 'yuvaan-2026-team-manager-pass',
   logoOverlay: {
-    /** Official AIU seal cleanly tucked beneath the lower-right photo corner */
+    /** Official AIU seal enlarged & aligned lower beneath the photo frame */
     src: '/assets/aiu-seal-badge.png',
     alt: 'Association of Indian Universities',
-    x: 31.0,
-    y: 75.8,
-    widthPercent: 12.2,
-    ringColor: 'rgba(255, 255, 255, 0.92)',
+    x: 31.4,
+    y: 79.4,
+    widthPercent: 15.0,
+    ringColor: 'rgba(255, 255, 255, 0.94)',
   },
   validation: SHARED_VALIDATION,
   slots: {
