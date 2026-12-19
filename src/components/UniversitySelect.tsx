@@ -165,7 +165,7 @@ export function UniversitySelect({
               aria-hidden="true"
               className="px-3 pb-1.5 pt-1 font-sans text-[10px] font-medium tracking-wide text-[#b995a0] uppercase"
             >
-              {NORTH_ZONE_UNIVERSITIES.length}+ Universities · Type to search or enter any name
+              {NORTH_ZONE_UNIVERSITIES.length} North India Universities · Type to search or enter any name
             </li>
             {filteredUniversities.length > 0 ? (
               filteredUniversities.map((uni, idx) => {

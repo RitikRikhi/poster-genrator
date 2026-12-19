@@ -8,7 +8,11 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { PASS_TEMPLATE_CONFIG } from '../config/passTemplate';
+import {
+  getProfileById,
+  getTemplateConfigForProfile,
+  type PassProfileId,
+} from '../config/passTemplate';
 import {
   UNIVERSITY_FONT_PRESETS,
   resolveUniversityFontPreset,
@@ -23,6 +27,7 @@ import { SharePassPanel } from './SharePassPanel';
 import type { UniversityFontMode } from './UniversitySelect';
 
 interface PassPreviewProps {
+  profile: PassProfileId | null;
   fullName: string;
   university: string;
   universityFontMode: UniversityFontMode;
@@ -36,6 +41,7 @@ interface PassPreviewProps {
 }
 
 export function PassPreview({
+  profile,
   fullName,
   university,
   universityFontMode,
@@ -47,6 +53,9 @@ export function PassPreview({
   onDownload,
   onReset,
 }: PassPreviewProps) {
+  const templateConfig = getTemplateConfigForProfile(profile);
+  const selectedProfile = getProfileById(profile);
+
   const stageRef = useRef<HTMLDivElement>(null);
   const dragStartRef = useRef<{
     clientX: number;
@@ -57,7 +66,7 @@ export function PassPreview({
 
   const [stageWidth, setStageWidth] = useState(440);
   const [aspectRatio, setAspectRatio] = useState(
-    PASS_TEMPLATE_CONFIG.fallbackWidth / PASS_TEMPLATE_CONFIG.fallbackHeight
+    templateConfig.fallbackWidth / templateConfig.fallbackHeight
   );
   const [templateFailed, setTemplateFailed] = useState(false);
   const [photoNaturalSize, setPhotoNaturalSize] = useState<{
@@ -65,6 +74,12 @@ export function PassPreview({
     h: number;
   } | null>(null);
   const [isDraggingPhoto, setIsDraggingPhoto] = useState(false);
+
+  // Sync aspect ratio & clear template error when switching between standard & Team Manager
+  useEffect(() => {
+    setAspectRatio(templateConfig.fallbackWidth / templateConfig.fallbackHeight);
+    setTemplateFailed(false);
+  }, [templateConfig.templateUrl, templateConfig.fallbackWidth, templateConfig.fallbackHeight]);
 
   // Reset cached natural dimensions whenever a new photo is loaded
   useEffect(() => {
@@ -82,16 +97,9 @@ export function PassPreview({
     const observer = new ResizeObserver(updateWidth);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [generatedPass]);
+  }, [generatedPass, templateConfig.templateUrl]);
 
-  const {
-    slots,
-    headline,
-    ribbonBadge,
-    placeholderDivider,
-    isPlaceholderTemplate,
-    templateUrl,
-  } = PASS_TEMPLATE_CONFIG;
+  const { slots, headline, logoOverlay, rolePill, templateUrl } = templateConfig;
 
   const trimmedName = fullName.trim();
   const trimmedUniversity = university.trim();
@@ -212,7 +220,6 @@ export function PassPreview({
     Math.abs(photoTransform.offsetX) > 0.005 ||
     Math.abs(photoTransform.offsetY) > 0.005;
 
-  // Compute CSS clip-path matching Canvas polygon bevel pixel-for-pixel
   const chamferPx =
     slots.photo.shape === 'octagon'
       ? ((slots.photo.chamferPercent ?? 10.6) / 100) * slotWidthPx
@@ -230,9 +237,7 @@ export function PassPreview({
         ? `${slots.photo.borderRadiusPercent}% / ${(slots.photo.borderRadiusPercent * slots.photo.width) / slots.photo.height}%`
         : '0px';
 
-  const photoBorderPx = slots.photo.borderWidthPercent
-    ? Math.max(1, (slots.photo.borderWidthPercent / 100) * stageWidth)
-    : 0;
+  const isRibbonName = templateConfig.templateKey === 'standard';
 
   return (
     <section
@@ -254,6 +259,8 @@ export function PassPreview({
                 <CheckCircle2 className="h-3.5 w-3.5" />
                 Ready to Download
               </>
+            ) : selectedProfile ? (
+              selectedProfile.label
             ) : (
               'Live Preview'
             )}
@@ -287,7 +294,7 @@ export function PassPreview({
             />
           ) : (
             <div ref={stageRef} className="relative h-full w-full select-none">
-              {/* Official Designer Template Artwork */}
+              {/* Official Template Artwork (auto-switches for Team Manager) */}
               {templateFailed ? (
                 <div className="flex h-full w-full flex-col items-center justify-center bg-[#faf7f4] p-6 text-center text-sm text-[#6d5c57]">
                   <p className="font-semibold text-[#5e0902]">
@@ -299,8 +306,9 @@ export function PassPreview({
                 </div>
               ) : (
                 <img
+                  key={templateUrl}
                   src={templateUrl}
-                  alt="Official YUVAAN 2026–27 attendee pass template"
+                  alt={`Official YUVAAN 2026–27 ${selectedProfile?.label ?? ''} pass template`}
                   onLoad={(e) => {
                     const img = e.currentTarget;
                     if (img.naturalWidth > 0 && img.naturalHeight > 0) {
@@ -327,10 +335,6 @@ export function PassPreview({
                   height: `${slots.photo.height}%`,
                   borderRadius: photoBorderRadius,
                   clipPath: photoClipPath,
-                  border:
-                    slots.photo.borderColor && photoBorderPx > 0
-                      ? `${photoBorderPx}px solid ${slots.photo.borderColor}`
-                      : undefined,
                   backgroundColor: photoUrl
                     ? '#1c0528'
                     : (slots.photo.backgroundColor ?? 'transparent'),
@@ -376,7 +380,6 @@ export function PassPreview({
                       }
                       draggable={false}
                     />
-                    {/* Subtle corner move indicator shown while hovering/dragging */}
                     <div
                       aria-hidden="true"
                       className={`pointer-events-none absolute bottom-2 left-1/2 flex -translate-x-1/2 items-center gap-1 rounded-full bg-black/60 px-2 py-0.5 text-[9px] font-semibold tracking-wide text-white/95 uppercase backdrop-blur-xs transition-opacity ${
@@ -400,7 +403,31 @@ export function PassPreview({
                 )}
               </div>
 
-              {/* Official Headline Overlay ("I AM ATTENDING / YUVAAN 2026–27!!") */}
+              {/* Official AIU Seal directly below the photo frame */}
+              {logoOverlay && (
+                <div
+                  style={{
+                    left: `${logoOverlay.x}%`,
+                    top: `${logoOverlay.y}%`,
+                    width: `${logoOverlay.widthPercent}%`,
+                    aspectRatio: '1 / 1',
+                    boxShadow: '0 4px 14px rgba(0,0,0,0.5)',
+                    border: logoOverlay.ringColor
+                      ? `${Math.max(1.5, stageWidth * 0.003)}px solid ${logoOverlay.ringColor}`
+                      : undefined,
+                  }}
+                  className="pointer-events-none absolute overflow-hidden rounded-full bg-[#180107]"
+                >
+                  <img
+                    src={logoOverlay.src}
+                    alt={logoOverlay.alt}
+                    className="block h-full w-full object-cover"
+                    draggable={false}
+                  />
+                </div>
+              )}
+
+              {/* Official Headline Overlay (Standard Pass only) */}
               {headline && (
                 <div
                   aria-hidden="true"
@@ -427,45 +454,7 @@ export function PassPreview({
                 </div>
               )}
 
-              {/* Optional Ribbon Label */}
-              {ribbonBadge && (
-                <div
-                  aria-hidden="true"
-                  style={{
-                    left: `${ribbonBadge.x}%`,
-                    top: `${ribbonBadge.y}%`,
-                    width: `${ribbonBadge.width}%`,
-                    height: `${ribbonBadge.height}%`,
-                    fontFamily: ribbonBadge.fontFamily,
-                    fontSize: `${(ribbonBadge.fontSizePercent / 100) * stageWidth}px`,
-                    fontWeight: ribbonBadge.fontWeight,
-                    fontStyle: ribbonBadge.italic ? 'italic' : 'normal',
-                    letterSpacing: `${ribbonBadge.letterSpacingEm}em`,
-                    color: ribbonBadge.color,
-                    textShadow: '0 2px 6px rgba(20, 0, 35, 0.55)',
-                  }}
-                  className="pointer-events-none absolute flex items-center justify-center leading-none"
-                >
-                  {ribbonBadge.text}
-                </div>
-              )}
-
-              {/* Optional Divider (only when using placeholder structural template) */}
-              {isPlaceholderTemplate && placeholderDivider && (
-                <div
-                  aria-hidden="true"
-                  className="absolute -translate-x-1/2 rounded-full"
-                  style={{
-                    left: '50%',
-                    top: `${placeholderDivider.y}%`,
-                    width: `${placeholderDivider.width}%`,
-                    height: `${Math.max(2, (placeholderDivider.height / 100) * (stageWidth / aspectRatio))}px`,
-                    backgroundColor: placeholderDivider.color,
-                  }}
-                />
-              )}
-
-              {/* Dynamic Full Name Overlay (centered inside the dark purple ribbon) */}
+              {/* Dynamic Full Name Overlay */}
               <div
                 style={{
                   left: `${slots.name.x}%`,
@@ -478,10 +467,14 @@ export function PassPreview({
                     trimmedName,
                     slots.name.fontSizePercent,
                     slots.name.minFontSizePercent,
-                    12
+                    isRibbonName ? 12 : 16
                   )}px`,
                   fontWeight: slots.name.fontWeight,
-                  color: trimmedName ? slots.name.color : 'rgba(255,255,255,0.68)',
+                  color: trimmedName
+                    ? slots.name.color
+                    : isRibbonName
+                      ? 'rgba(255,255,255,0.68)'
+                      : '#9e7c86',
                   lineHeight: slots.name.lineHeight,
                   letterSpacing: slots.name.letterSpacingEm
                     ? `${slots.name.letterSpacingEm}em`
@@ -491,20 +484,27 @@ export function PassPreview({
                     ? `0 2px 6px ${slots.name.shadowColor}`
                     : undefined,
                 }}
-                className={`pointer-events-none absolute flex items-center overflow-hidden ${
-                  slots.name.align === 'center'
-                    ? 'justify-center'
-                    : slots.name.align === 'right'
-                      ? 'justify-end'
-                      : 'justify-start'
-                }`}
+                className="pointer-events-none absolute flex items-center justify-center overflow-hidden"
               >
-                <span className="truncate whitespace-nowrap">
-                  {trimmedName || slots.name.placeholder}
-                </span>
+                {isRibbonName ? (
+                  <span className="truncate whitespace-nowrap">
+                    {trimmedName || slots.name.placeholder}
+                  </span>
+                ) : (
+                  <span
+                    style={{
+                      display: '-webkit-box',
+                      WebkitLineClamp: slots.name.maxLines,
+                      WebkitBoxOrient: 'vertical',
+                    }}
+                    className="overflow-hidden break-words"
+                  >
+                    {trimmedName || slots.name.placeholder}
+                  </span>
+                )}
               </div>
 
-              {/* Dynamic University Overlay (auto-matched font preset, centered in white space) */}
+              {/* Dynamic University Overlay (auto-matched font preset, raised higher) */}
               <div
                 style={{
                   left: `${slots.university.x}%`,
@@ -520,7 +520,7 @@ export function PassPreview({
                     24
                   )}px`,
                   fontWeight: uniPreset.fontWeight,
-                  color: trimmedUniversity ? slots.university.color : '#b395a3',
+                  color: trimmedUniversity ? slots.university.color : '#a48f9c',
                   lineHeight: slots.university.lineHeight,
                   letterSpacing: `${uniPreset.letterSpacingEm}em`,
                   textTransform: trimmedUniversity ? uniPreset.textTransform : 'none',
@@ -539,6 +539,30 @@ export function PassPreview({
                 </span>
               </div>
 
+              {/* Selected Profile Badge Pill (Standard Pass only; Team Manager has built-in ribbon) */}
+              {rolePill && selectedProfile && (
+                <div
+                  style={{
+                    left: `${rolePill.centerX}%`,
+                    top: `${rolePill.y}%`,
+                    maxWidth: `${rolePill.maxWidth}%`,
+                    height: `${rolePill.height}%`,
+                    backgroundColor: rolePill.bgColor,
+                    color: rolePill.textColor,
+                    border: `${Math.max(1, stageWidth * 0.0022)}px solid ${rolePill.borderColor}`,
+                    fontFamily: rolePill.fontFamily,
+                    fontSize: `${(rolePill.fontSizePercent / 100) * stageWidth}px`,
+                    fontWeight: rolePill.fontWeight,
+                    letterSpacing: `${rolePill.letterSpacingEm}em`,
+                    paddingLeft: `${stageWidth * 0.028}px`,
+                    paddingRight: `${stageWidth * 0.028}px`,
+                  }}
+                  className="pointer-events-none absolute flex -translate-x-1/2 items-center justify-center whitespace-nowrap rounded-full uppercase shadow-xs"
+                >
+                  {selectedProfile.label}
+                </div>
+              )}
+
               {/* Subtle generating overlay */}
               {isGenerating && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/45 backdrop-blur-[1px]">
@@ -551,7 +575,7 @@ export function PassPreview({
           )}
         </div>
 
-        {/* Interactive Photo Adjustment Controls (visible when a photo is uploaded & in live preview) */}
+        {/* Interactive Photo Adjustment Controls */}
         {!generatedPass && photoUrl ? (
           <div className="mt-4 w-full max-w-[460px] rounded-xl border border-[#7c294b]/50 bg-[#1e040e]/85 px-3.5 py-3">
             <div className="mb-2 flex items-center justify-between gap-2">
@@ -649,6 +673,7 @@ export function PassPreview({
             pass={generatedPass}
             fullName={trimmedName}
             university={trimmedUniversity}
+            profileLabel={selectedProfile?.label}
           />
         </>
       )}

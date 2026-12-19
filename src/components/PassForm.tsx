@@ -1,6 +1,20 @@
 import type { FormEvent, RefObject } from 'react';
-import { ArrowRight, Loader2, ShieldCheck, Sparkles } from 'lucide-react';
-import { PASS_TEMPLATE_CONFIG } from '../config/passTemplate';
+import {
+  ArrowRight,
+  Award,
+  Briefcase,
+  Check,
+  Loader2,
+  Music2,
+  ShieldCheck,
+  Sparkles,
+  Users,
+} from 'lucide-react';
+import {
+  PASS_PROFILES,
+  PASS_TEMPLATE_CONFIG,
+  type PassProfileId,
+} from '../config/passTemplate';
 import { PhotoUploader } from './PhotoUploader';
 import {
   UniversitySelect,
@@ -8,6 +22,7 @@ import {
 } from './UniversitySelect';
 
 export interface FormErrors {
+  profile?: string;
   fullName?: string;
   university?: string;
   photo?: string;
@@ -15,6 +30,7 @@ export interface FormErrors {
 }
 
 interface PassFormProps {
+  profile: PassProfileId | null;
   fullName: string;
   university: string;
   universityFontMode: UniversityFontMode;
@@ -24,6 +40,7 @@ interface PassFormProps {
   errors: FormErrors;
   isGenerating: boolean;
   nameInputRef: RefObject<HTMLInputElement | null>;
+  onProfileChange: (profile: PassProfileId) => void;
   onFullNameChange: (value: string) => void;
   onUniversityChange: (value: string) => void;
   onUniversityFontModeChange: (mode: UniversityFontMode) => void;
@@ -34,7 +51,15 @@ interface PassFormProps {
   onSubmit: () => void;
 }
 
+const PROFILE_ICONS: Record<PassProfileId, typeof Users> = {
+  participant: Award,
+  'student-accompanist': Music2,
+  'professional-accompanist': Briefcase,
+  'team-manager': Users,
+};
+
 export function PassForm({
+  profile,
   fullName,
   university,
   universityFontMode,
@@ -44,6 +69,7 @@ export function PassForm({
   errors,
   isGenerating,
   nameInputRef,
+  onProfileChange,
   onFullNameChange,
   onUniversityChange,
   onUniversityFontModeChange,
@@ -76,11 +102,88 @@ export function PassForm({
           Enter Your Details
         </h2>
         <p className="mt-1 font-sans text-sm font-normal text-yuvaan-muted">
-          Enter your name, select your university, and upload a clear photo.
+          Choose your profile, enter your details, and upload a clear photo.
         </p>
       </div>
 
       <form onSubmit={handleFormSubmit} noValidate className="space-y-5">
+        {/* Profile / Role Selector (Required — 4 Options) */}
+        <div>
+          <label className="mb-2 block font-sans text-sm font-semibold text-yuvaan-ivory">
+            Select Your Profile <span className="text-yuvaan-orange">*</span>
+          </label>
+          <div
+            role="radiogroup"
+            aria-label="Select your YUVAAN profile"
+            className="grid grid-cols-2 gap-2.5"
+          >
+            {PASS_PROFILES.map((item) => {
+              const Icon = PROFILE_ICONS[item.id];
+              const isSelected = profile === item.id;
+              const isTeamManager = item.id === 'team-manager';
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={isSelected}
+                  disabled={isGenerating}
+                  onClick={() => onProfileChange(item.id)}
+                  className={`group relative flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all disabled:opacity-60 ${
+                    isSelected
+                      ? isTeamManager
+                        ? 'border-[#ff7f9d] bg-gradient-to-br from-[#6e0f2e]/95 to-[#41071a]/95 shadow-[0_6px_18px_-8px_rgba(235,60,110,0.65)] ring-1 ring-[#ff9cb4]/50'
+                        : 'border-yuvaan-gold/80 bg-[#3d0a1f]/95 shadow-[0_6px_18px_-8px_rgba(247,169,40,0.45)] ring-1 ring-yuvaan-gold/40'
+                      : errors.profile
+                        ? 'border-rose-400/65 bg-yuvaan-well/80 hover:border-rose-300'
+                        : 'border-[#7c294b]/60 bg-yuvaan-well/80 hover:border-[#b44372]/80 hover:bg-[#310718]/85'
+                  }`}
+                >
+                  <div
+                    className={`mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg transition-colors ${
+                      isSelected
+                        ? isTeamManager
+                          ? 'bg-[#b01830] text-white'
+                          : 'bg-yuvaan-gold/20 text-yuvaan-gold'
+                        : 'bg-[#36081a] text-[#cfa8b6] group-hover:text-yuvaan-gold'
+                    }`}
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                  </div>
+                  <div className="min-w-0 flex-1 pr-3">
+                    <p
+                      className={`font-sans text-[12px] leading-snug font-semibold ${
+                        isSelected ? 'text-white' : 'text-yuvaan-ivory'
+                      }`}
+                    >
+                      {item.label}
+                    </p>
+                    <p className="mt-0.5 truncate font-sans text-[10px] text-[#bda0ab]">
+                      {item.description}
+                    </p>
+                  </div>
+                  {isSelected && (
+                    <span
+                      className={`absolute right-2 top-2 flex h-4 w-4 items-center justify-center rounded-full ${
+                        isTeamManager
+                          ? 'bg-white text-[#8f1025]'
+                          : 'bg-yuvaan-gold text-[#1a0106]'
+                      }`}
+                    >
+                      <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+          {errors.profile && (
+            <p className="mt-1.5 text-xs font-medium text-rose-300" role="alert">
+              {errors.profile}
+            </p>
+          )}
+        </div>
+
         {/* Full Name */}
         <div>
           <div className="mb-1.5 flex items-center justify-between gap-2">

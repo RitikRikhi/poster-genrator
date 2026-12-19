@@ -2,10 +2,64 @@
  * YUVAAN 2026–27 Official Pass Template Configuration
  * --------------------------------------------------------------------------
  * Single source of truth for BOTH the live preview and the high-resolution
- * PNG export. All coordinates and sizes are normalized percentages (0–100)
- * relative to the template image dimensions (`public/templates/pass-template.jpg`,
- * native 819×1024, exported crisp at 1080×1350).
+ * PNG export across all 4 participant profiles:
+ *   - Participant (standard pass template)
+ *   - Student Accompanist (standard pass template)
+ *   - Professional Accompanist (standard pass template)
+ *   - Team Manager (dedicated Team Manager pass template)
  */
+
+export type PassProfileId =
+  | 'participant'
+  | 'student-accompanist'
+  | 'professional-accompanist'
+  | 'team-manager';
+
+export interface PassProfileOption {
+  id: PassProfileId;
+  label: string;
+  shortLabel: string;
+  description: string;
+  templateKey: 'standard' | 'team-manager';
+}
+
+export const PASS_PROFILES: readonly PassProfileOption[] = [
+  {
+    id: 'participant',
+    label: 'Participant',
+    shortLabel: 'Participant',
+    description: 'Competing artist',
+    templateKey: 'standard',
+  },
+  {
+    id: 'student-accompanist',
+    label: 'Student Accompanist',
+    shortLabel: 'Student Accomp.',
+    description: 'Student artist',
+    templateKey: 'standard',
+  },
+  {
+    id: 'professional-accompanist',
+    label: 'Professional Accompanist',
+    shortLabel: 'Prof. Accomp.',
+    description: 'Music / art support',
+    templateKey: 'standard',
+  },
+  {
+    id: 'team-manager',
+    label: 'Team Manager',
+    shortLabel: 'Team Manager',
+    description: 'Special pass',
+    templateKey: 'team-manager',
+  },
+];
+
+export function getProfileById(
+  id: PassProfileId | null
+): PassProfileOption | null {
+  if (!id) return null;
+  return PASS_PROFILES.find((p) => p.id === id) ?? null;
+}
 
 export interface PhotoSlotConfig {
   /** Left edge as % of template width (0–100) */
@@ -27,63 +81,29 @@ export interface PhotoSlotConfig {
    * 0 = top-aligned (keeps heads/faces visible), 0.5 = center, 1 = bottom.
    */
   objectPositionY: number;
-  /** Optional frame border color (set to undefined when the template draws its own frame) */
   borderColor?: string;
-  /** Border thickness as % of template width */
   borderWidthPercent?: number;
-  /** Fallback fill shown before a photo is uploaded */
   backgroundColor?: string;
 }
 
 export interface TextSlotConfig {
-  /** Left edge of the text bounding box as % of template width (0–100) */
   x: number;
-  /** Top edge of the text bounding box as % of template height (0–100) */
   y: number;
-  /** Maximum width of the text bounding box as % of template width (0–100) */
   width: number;
-  /** Maximum height allocated to the text block as % of template height (0–100) */
   maxHeight: number;
-  /** Horizontal alignment inside the bounding box */
   align: 'left' | 'center' | 'right';
-  /** Vertical alignment inside the bounding box (defaults to 'top') */
   verticalAlign?: 'top' | 'middle';
-  /** Optional subtle drop shadow for light text on dark ribbons */
   shadowColor?: string;
-  /** CSS font-family stack (ensure loaded in index.html if custom) */
   fontFamily: string;
-  /** Preferred font size as % of template width */
   fontSizePercent: number;
-  /** Minimum font size when auto-shrinking long text (% of template width) */
   minFontSizePercent: number;
-  /** Font weight (400–800) */
   fontWeight: number;
-  /** Text hex color */
   color: string;
-  /** Line-height multiplier */
   lineHeight: number;
-  /** Optional letter spacing in em units */
   letterSpacingEm?: number;
-  /** Text casing transform */
   textTransform?: 'none' | 'uppercase' | 'capitalize';
-  /** Maximum wrapped lines allowed before truncating with ellipsis */
   maxLines: number;
-  /** Preview placeholder text shown before the user types */
   placeholder: string;
-}
-
-export interface RibbonBadgeConfig {
-  text: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  color: string;
-  fontFamily: string;
-  fontSizePercent: number;
-  fontWeight: number;
-  letterSpacingEm: number;
-  italic?: boolean;
 }
 
 export interface HeadlineOverlayConfig {
@@ -101,30 +121,45 @@ export interface HeadlineOverlayConfig {
   italic?: boolean;
 }
 
+export interface LogoOverlayConfig {
+  src: string;
+  alt: string;
+  /** Left edge as % of template width */
+  x: number;
+  /** Top edge as % of template height */
+  y: number;
+  /** Square diameter as % of template width */
+  widthPercent: number;
+  /** Optional thin outer ring color for crisp contrast */
+  ringColor?: string;
+}
+
+export interface RolePillConfig {
+  centerX: number;
+  y: number;
+  maxWidth: number;
+  height: number;
+  bgColor: string;
+  textColor: string;
+  borderColor: string;
+  fontFamily: string;
+  fontSizePercent: number;
+  fontWeight: number;
+  letterSpacingEm: number;
+}
+
 export interface PassTemplateConfig {
-  /** Public URL to the official designer pass artwork */
+  templateKey: 'standard' | 'team-manager';
   templateUrl: string;
-  /** False once official designer artwork is installed */
   isPlaceholderTemplate: boolean;
-  /** Natural dimensions / aspect fallback before image loads */
   fallbackWidth: number;
   fallbackHeight: number;
-  /** Target high-resolution export dimensions (4:5 crisp PNG) */
   exportWidth: number;
   exportHeight: number;
-  /** Prefix for the downloaded PNG filename */
   outputFilePrefix: string;
-  /** Optional headline rendered in the upper white panel area */
   headline?: HeadlineOverlayConfig;
-  /** Optional badge label rendered inside the template's dark purple ribbon */
-  ribbonBadge?: RibbonBadgeConfig;
-  /** Optional horizontal accent bar rendered ONLY in placeholder template mode */
-  placeholderDivider?: {
-    y: number;
-    width: number;
-    height: number;
-    color: string;
-  };
+  logoOverlay?: LogoOverlayConfig;
+  rolePill?: RolePillConfig;
   validation: {
     maxFileSizeMB: number;
     allowedTypes: readonly string[];
@@ -138,7 +173,19 @@ export interface PassTemplateConfig {
   };
 }
 
-export const PASS_TEMPLATE_CONFIG: PassTemplateConfig = {
+const SHARED_VALIDATION = {
+  maxFileSizeMB: 10,
+  allowedTypes: ['image/jpeg', 'image/png', 'image/webp'] as const,
+  maxNameLength: 60,
+  maxUniversityLength: 90,
+};
+
+/**
+ * Standard Pass Template
+ * Used for Participant, Student Accompanist, and Professional Accompanist.
+ */
+export const STANDARD_PASS_TEMPLATE: PassTemplateConfig = {
+  templateKey: 'standard',
   templateUrl: '/templates/pass-template-clean.png',
   isPlaceholderTemplate: false,
   fallbackWidth: 819,
@@ -160,15 +207,31 @@ export const PASS_TEMPLATE_CONFIG: PassTemplateConfig = {
     letterSpacingEm: 0.025,
     italic: true,
   },
-  validation: {
-    maxFileSizeMB: 10,
-    allowedTypes: ['image/jpeg', 'image/png', 'image/webp'],
-    maxNameLength: 60,
-    maxUniversityLength: 90,
+  logoOverlay: {
+    /** Official AIU seal centered neatly below the octagonal photo frame */
+    src: '/assets/aiu-seal-badge.png',
+    alt: 'Association of Indian Universities',
+    x: 18.88,
+    y: 75.6,
+    widthPercent: 14.0,
+    ringColor: 'rgba(255, 255, 255, 0.82)',
   },
+  rolePill: {
+    centerX: 71.4,
+    y: 71.8,
+    maxWidth: 44.0,
+    height: 4.4,
+    bgColor: '#48082C',
+    textColor: '#FFFFFF',
+    borderColor: 'rgba(247, 169, 40, 0.65)',
+    fontFamily: '"Oswald", "Montserrat", sans-serif',
+    fontSizePercent: 2.35,
+    fontWeight: 600,
+    letterSpacingEm: 0.09,
+  },
+  validation: SHARED_VALIDATION,
   slots: {
     photo: {
-      /** Exact inner bounds of the white glowing octagonal frame (819×1024 measured) */
       x: 8.55,
       y: 36.33,
       width: 34.67,
@@ -200,19 +263,95 @@ export const PASS_TEMPLATE_CONFIG: PassTemplateConfig = {
       placeholder: 'Your Name',
     },
     university: {
-      /** Generous hero zone between the purple ribbon and "4TH – 8TH JANUARY 2027" */
+      /** Positioned slightly higher in the white card space above role badge & dates */
       x: 47.4,
-      y: 57.6,
+      y: 54.4,
       width: 48.0,
-      maxHeight: 17.5,
+      maxHeight: 15.6,
       align: 'center',
       verticalAlign: 'middle',
-      /** Dynamically overridden per university's matched font preset */
       fontFamily: '"Oswald", "Montserrat", sans-serif',
       fontSizePercent: 4.15,
       minFontSizePercent: 2.3,
       fontWeight: 600,
       color: '#7A1230',
+      lineHeight: 1.2,
+      letterSpacingEm: 0.035,
+      textTransform: 'none',
+      maxLines: 2,
+      placeholder: 'University Name',
+    },
+  },
+};
+
+/**
+ * Team Manager Pass Template (1599 × 2000 native 4:5)
+ * Used exclusively when the user selects "Team Manager".
+ */
+export const TEAM_MANAGER_PASS_TEMPLATE: PassTemplateConfig = {
+  templateKey: 'team-manager',
+  templateUrl: '/templates/pass-template-team-manager.jpg',
+  isPlaceholderTemplate: false,
+  fallbackWidth: 1599,
+  fallbackHeight: 2000,
+  exportWidth: 1080,
+  exportHeight: 1350,
+  outputFilePrefix: 'yuvaan-2026-team-manager-pass',
+  logoOverlay: {
+    /** Official AIU seal cleanly tucked beneath the lower-right photo corner */
+    src: '/assets/aiu-seal-badge.png',
+    alt: 'Association of Indian Universities',
+    x: 31.0,
+    y: 75.8,
+    widthPercent: 12.2,
+    ringColor: 'rgba(255, 255, 255, 0.92)',
+  },
+  validation: SHARED_VALIDATION,
+  slots: {
+    photo: {
+      /** Measured exact inner edges on 1599×2000 Team Manager artwork */
+      x: 5.0,
+      y: 36.8,
+      width: 34.77,
+      height: 36.8,
+      shape: 'octagon',
+      borderRadiusPercent: 0,
+      chamferPercent: 10.2,
+      objectPositionY: 0.22,
+      backgroundColor: 'transparent',
+    },
+    name: {
+      /** Centered on the right cream panel axis (70.54%) below "— 2026-27 —" */
+      x: 46.5,
+      y: 52.8,
+      width: 48.0,
+      maxHeight: 9.8,
+      align: 'center',
+      verticalAlign: 'middle',
+      fontFamily: '"Libre Baskerville", Georgia, serif',
+      fontSizePercent: 4.5,
+      minFontSizePercent: 2.35,
+      fontWeight: 700,
+      color: '#5B061E',
+      lineHeight: 1.2,
+      letterSpacingEm: -0.01,
+      textTransform: 'none',
+      maxLines: 2,
+      placeholder: 'Manager Name',
+    },
+    university: {
+      /** Positioned cleanly slightly above the middle-lower cream zone */
+      x: 46.5,
+      y: 62.6,
+      width: 48.0,
+      maxHeight: 14.0,
+      align: 'center',
+      verticalAlign: 'middle',
+      fontFamily: '"Oswald", "Montserrat", sans-serif',
+      fontSizePercent: 4.05,
+      minFontSizePercent: 2.2,
+      fontWeight: 600,
+      color: '#0F2D59',
       lineHeight: 1.22,
       letterSpacingEm: 0.035,
       textTransform: 'none',
@@ -222,9 +361,21 @@ export const PASS_TEMPLATE_CONFIG: PassTemplateConfig = {
   },
 };
 
+export function getTemplateConfigForProfile(
+  profile: PassProfileId | null
+): PassTemplateConfig {
+  if (profile === 'team-manager') {
+    return TEAM_MANAGER_PASS_TEMPLATE;
+  }
+  return STANDARD_PASS_TEMPLATE;
+}
+
+export const PASS_TEMPLATE_CONFIG = STANDARD_PASS_TEMPLATE;
+
 export const BRAND_ASSETS = {
   cgcLogo: '/assets/cgc-logo.png',
   aiuLogo: '/assets/aiu-logo.png',
+  aiuSealBadge: '/assets/aiu-seal-badge.png',
   yuvaanLogo: '/assets/yuvaan-logo.png',
   yuvaanBanner: '/assets/yuvaan-banner-clean.png',
 } as const;

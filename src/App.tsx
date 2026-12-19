@@ -5,7 +5,10 @@ import { Header } from './components/Header';
 import { PassForm, type FormErrors } from './components/PassForm';
 import { PassPreview } from './components/PassPreview';
 import type { UniversityFontMode } from './components/UniversitySelect';
-import { PASS_TEMPLATE_CONFIG } from './config/passTemplate';
+import {
+  PASS_TEMPLATE_CONFIG,
+  type PassProfileId,
+} from './config/passTemplate';
 import {
   DEFAULT_PHOTO_TRANSFORM,
   downloadPassBlob,
@@ -16,6 +19,7 @@ import {
 } from './utils/passRenderer';
 
 export default function App() {
+  const [profile, setProfile] = useState<PassProfileId | null>(null);
   const [fullName, setFullName] = useState('');
   const [university, setUniversity] = useState('');
   const [universityFontMode, setUniversityFontMode] =
@@ -51,6 +55,13 @@ export default function App() {
   const invalidateGeneratedPass = useCallback(() => {
     setGeneratedPass(null);
   }, []);
+
+  const handleProfileChange = (nextProfile: PassProfileId) => {
+    setProfile(nextProfile);
+    setPhotoTransform(DEFAULT_PHOTO_TRANSFORM);
+    invalidateGeneratedPass();
+    setErrors((prev) => ({ ...prev, profile: undefined, general: undefined }));
+  };
 
   const handleFullNameChange = (value: string) => {
     setFullName(value);
@@ -103,6 +114,9 @@ export default function App() {
     const trimmedName = fullName.trim();
     const trimmedUniversity = university.trim();
 
+    if (!profile) {
+      nextErrors.profile = 'Please select your profile (Participant, Accompanist, or Team Manager).';
+    }
     if (!trimmedName) {
       nextErrors.fullName = 'Please enter your full name.';
     }
@@ -123,6 +137,7 @@ export default function App() {
 
     try {
       const result = await renderPassToPng({
+        profile: profile!,
         fullName: trimmedName,
         university: trimmedUniversity,
         universityFontPreset:
@@ -162,6 +177,7 @@ export default function App() {
     if (photoUrl) {
       URL.revokeObjectURL(photoUrl);
     }
+    setProfile(null);
     setFullName('');
     setUniversity('');
     setUniversityFontMode('auto');
@@ -198,6 +214,7 @@ export default function App() {
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
           <div className="lg:col-span-5">
             <PassForm
+              profile={profile}
               fullName={fullName}
               university={university}
               universityFontMode={universityFontMode}
@@ -207,6 +224,7 @@ export default function App() {
               errors={errors}
               isGenerating={isGenerating}
               nameInputRef={nameInputRef}
+              onProfileChange={handleProfileChange}
               onFullNameChange={handleFullNameChange}
               onUniversityChange={handleUniversityChange}
               onUniversityFontModeChange={handleUniversityFontModeChange}
@@ -220,6 +238,7 @@ export default function App() {
 
           <div ref={previewSectionRef} className="lg:col-span-7">
             <PassPreview
+              profile={profile}
               fullName={fullName}
               university={university}
               universityFontMode={universityFontMode}

@@ -56,14 +56,19 @@ export const SOCIAL_FORMATS: Record<SocialFormatId, SocialFormatSpec> = {
   },
 };
 
-export function buildShareCaption(fullName: string, university: string): string {
+export function buildShareCaption(
+  fullName: string,
+  university: string,
+  profileLabel?: string | null
+): string {
   const name = fullName.trim() || 'Participant';
   const uni = university.trim();
   const uniLine = uni ? ` from ${uni}` : '';
+  const roleLine = profileLabel ? ` as ${profileLabel}` : '';
   return [
     `I am attending YUVAAN 2026–27! 🎉`,
     ``,
-    `Thrilled to represent as ${name}${uniLine} at AIU's 40th Inter-University North Zone Youth Festival, hosted by CGC University, Mohali.`,
+    `Thrilled to be joining${roleLine} — ${name}${uniLine} at AIU's 40th Inter-University North Zone Youth Festival, hosted by CGC University, Mohali.`,
     `📅 4th – 8th January 2027`,
     ``,
     `#YUVAAN2026 #UNIFEST #CGCUniversityMohali #AIUNorthZone #YouthFestival`,
@@ -262,10 +267,11 @@ export async function transferPassToPlatform(options: {
   formatId: SocialFormatId;
   fullName: string;
   university: string;
+  profileLabel?: string | null;
 }): Promise<string> {
-  const { pass, formatId, fullName, university } = options;
+  const { pass, formatId, fullName, university, profileLabel } = options;
   const spec = SOCIAL_FORMATS[formatId];
-  const caption = buildShareCaption(fullName, university);
+  const caption = buildShareCaption(fullName, university, profileLabel);
   const variant = await renderSocialVariant(pass, formatId, fullName);
   const file = new File([variant.blob], variant.filename, { type: 'image/png' });
 

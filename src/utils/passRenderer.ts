@@ -1,5 +1,8 @@
 import {
   PASS_TEMPLATE_CONFIG,
+  getProfileById,
+  getTemplateConfigForProfile,
+  type PassProfileId,
   type PassTemplateConfig,
   type PhotoSlotConfig,
   type TextSlotConfig,
@@ -28,6 +31,8 @@ export const DEFAULT_PHOTO_TRANSFORM: PhotoTransform = {
 export interface PassData {
   fullName: string;
   university: string;
+  /** Required participant role / profile */
+  profile?: PassProfileId | null;
   /** Optional explicit font preset override; defaults to auto-matched preset */
   universityFontPreset?: UniversityFontPresetId;
   photoUrl: string;
@@ -415,11 +420,12 @@ async function ensurePassFontsLoaded(config: PassTemplateConfig): Promise<void> 
  */
 export async function renderPassToPng(
   data: PassData,
-  config: PassTemplateConfig = PASS_TEMPLATE_CONFIG
+  configOverride?: PassTemplateConfig
 ): Promise<RenderedPassResult> {
+  const config = configOverride ?? getTemplateConfigForProfile(data.profile ?? null);
   await ensurePassFontsLoaded(config);
 
-  const [templateImg, photoImg] = await Promise.all([
+  const [templateImg, photoImg, logoImg] = await Promise.all([
     loadImage(config.templateUrl).catch(() => {
       throw new Error(
         'Could not load the pass template image. Please ensure the template file is available.'
@@ -430,6 +436,9 @@ export async function renderPassToPng(
         'Could not read your uploaded photograph. Please try choosing another image.'
       );
     }),
+    config.logoOverlay
+      ? loadImage(config.logoOverlay.src).catch(() => null)
+      : Promise.resolve(null),
   ]);
 
   const width = Math.max(config.exportWidth, templateImg.naturalWidth || config.fallbackWidth);
@@ -482,7 +491,43 @@ export async function renderPassToPng(
     ctx.restore();
   }
 
-  // 3. Draw official headline ("I AM ATTENDING / YUVAAN 2026–27!!")
+  // 3. Draw AIU circular seal logo directly below the photo frame
+  if (config.logoOverlay && logoImg) {
+    const lo = config.logoOverlay;
+    const lx = (lo.x / 100) * width;
+    const ly = (lo.y / 100) * height;
+    const ld = (lo.widthPercent / 100) * width;
+    const cx = lx + ld / 2;
+    const cy = ly + ld / 2;
+
+    ctx.save();
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+    ctx.shadowBlur = Math.max(8, width * 0.014);
+    ctx.beginPath();
+    ctx.arc(cx, cy, ld / 2, 0, Math.PI * 2);
+    ctx.fillStyle = '#180107';
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(cx, cy, ld / 2, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.drawImage(logoImg, lx, ly, ld, ld);
+    ctx.restore();
+
+    if (lo.ringColor) {
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, ld / 2, 0, Math.PI * 2);
+      ctx.strokeStyle = lo.ringColor;
+      ctx.lineWidth = Math.max(2, width * 0.003);
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
+  // 4. Draw official headline ("I AM ATTENDING / YUVAAN 2026–27!!")
   if (config.headline) {
     const hl = config.headline;
     const fontSize = (hl.fontSizePercent / 100) * width;
@@ -506,37 +551,6 @@ export async function renderPassToPng(
     setLetterSpacing(ctx, '0px');
   }
 
-  // 4. Draw optional ribbon label if configured
-  if (config.ribbonBadge) {
-    const rb = config.ribbonBadge;
-    const fontSize = (rb.fontSizePercent / 100) * width;
-    const cx = ((rb.x + rb.width / 2) / 100) * width;
-    const cy = ((rb.y + rb.height / 2) / 100) * height;
-    ctx.save();
-    ctx.font = `${rb.italic ? 'italic ' : ''}${rb.fontWeight} ${fontSize}px ${rb.fontFamily}`;
-    setLetterSpacing(ctx, `${rb.letterSpacingEm}em`);
-    ctx.fillStyle = rb.color;
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.shadowColor = 'rgba(20, 0, 35, 0.55)';
-    ctx.shadowBlur = Math.max(4, width * 0.008);
-    ctx.fillText(rb.text, cx, cy);
-    ctx.restore();
-    setLetterSpacing(ctx, '0px');
-  }
-
-  // 4. Optional accent bar strictly in placeholder template mode
-  if (config.isPlaceholderTemplate && config.placeholderDivider) {
-    const div = config.placeholderDivider;
-    const dw = (div.width / 100) * width;
-    const dh = Math.max(2, (div.height / 100) * height);
-    const dx = (width - dw) / 2;
-    const dy = (div.y / 100) * height;
-    ctx.fillStyle = div.color;
-    traceRoundedRect(ctx, dx, dy, dw, dh, dh / 2);
-    ctx.fill();
-  }
-
   // 5. Draw participant's Full Name & University (using matched institutional font preset)
   const uniPreset = data.universityFontPreset
     ? UNIVERSITY_FONT_PRESETS[data.universityFontPreset]
@@ -555,6 +569,40 @@ export async function renderPassToPng(
 
   drawFittedText(ctx, data.fullName, config.slots.name, width, height);
   drawFittedText(ctx, data.university, universitySlot, width, height);
+
+  // 6. Draw selected profile badge pill on standard passes (Team Manager has its own artwork ribbon)
+  const selectedProfile = getProfileById(data.profile ?? null);
+  if (config.rolePill && selectedProfile) {
+    const rp = config.rolePill;
+    const label = selectedProfile.label.toUpperCase();
+    const fontSize = (rp.fontSizePercent / 100) * width;
+    const pillH = (rp.height / 100) * height;
+    const maxPillW = (rp.maxWidth / 100) * width;
+    const cx = (rp.centerX / 100) * width;
+    const pillY = (rp.y / 100) * height;
+
+    ctx.save();
+    ctx.font = `${rp.fontWeight} ${fontSize}px ${rp.fontFamily}`;
+    setLetterSpacing(ctx, `${rp.letterSpacingEm}em`);
+    const textW = ctx.measureText(label).width;
+    const padX = fontSize * 1.1;
+    const pillW = Math.min(maxPillW, Math.max(textW + padX * 2, pillH * 2.2));
+    const pillX = cx - pillW / 2;
+
+    traceRoundedRect(ctx, pillX, pillY, pillW, pillH, pillH / 2);
+    ctx.fillStyle = rp.bgColor;
+    ctx.fill();
+    ctx.strokeStyle = rp.borderColor;
+    ctx.lineWidth = Math.max(1.5, width * 0.0022);
+    ctx.stroke();
+
+    ctx.fillStyle = rp.textColor;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, cx, pillY + pillH / 2 + fontSize * 0.04);
+    ctx.restore();
+    setLetterSpacing(ctx, '0px');
+  }
 
   // 6. Export lossless high-resolution PNG blob & data URL
   const blob = await new Promise<Blob>((resolve, reject) => {
