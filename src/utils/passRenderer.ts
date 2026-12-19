@@ -491,7 +491,7 @@ export async function renderPassToPng(
     ctx.restore();
   }
 
-  // 3. Draw AIU circular seal logo directly below the photo frame
+  // 3. Draw official AIU circular seal (solid dark badge when ringColor set, or transparent stamp)
   if (config.logoOverlay && logoImg) {
     const lo = config.logoOverlay;
     const lx = (lo.x / 100) * width;
@@ -500,23 +500,23 @@ export async function renderPassToPng(
     const cx = lx + ld / 2;
     const cy = ly + ld / 2;
 
-    ctx.save();
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
-    ctx.shadowBlur = Math.max(8, width * 0.014);
-    ctx.beginPath();
-    ctx.arc(cx, cy, ld / 2, 0, Math.PI * 2);
-    ctx.fillStyle = '#180107';
-    ctx.fill();
-    ctx.restore();
-
-    ctx.save();
-    ctx.beginPath();
-    ctx.arc(cx, cy, ld / 2, 0, Math.PI * 2);
-    ctx.clip();
-    ctx.drawImage(logoImg, lx, ly, ld, ld);
-    ctx.restore();
-
     if (lo.ringColor) {
+      ctx.save();
+      ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+      ctx.shadowBlur = Math.max(8, width * 0.014);
+      ctx.beginPath();
+      ctx.arc(cx, cy, ld / 2, 0, Math.PI * 2);
+      ctx.fillStyle = '#180107';
+      ctx.fill();
+      ctx.restore();
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.arc(cx, cy, ld / 2, 0, Math.PI * 2);
+      ctx.clip();
+      ctx.drawImage(logoImg, lx, ly, ld, ld);
+      ctx.restore();
+
       ctx.save();
       ctx.beginPath();
       ctx.arc(cx, cy, ld / 2, 0, Math.PI * 2);
@@ -524,6 +524,8 @@ export async function renderPassToPng(
       ctx.lineWidth = Math.max(2, width * 0.003);
       ctx.stroke();
       ctx.restore();
+    } else {
+      ctx.drawImage(logoImg, lx, ly, ld, ld);
     }
   }
 

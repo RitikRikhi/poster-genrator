@@ -403,7 +403,7 @@ export function PassPreview({
                 )}
               </div>
 
-              {/* Official AIU Seal directly below the photo frame */}
+              {/* Official AIU Seal (dark circular medallion on Standard, pure transparent stamp on Team Manager) */}
               {logoOverlay && (
                 <div
                   style={{
@@ -411,17 +411,22 @@ export function PassPreview({
                     top: `${logoOverlay.y}%`,
                     width: `${logoOverlay.widthPercent}%`,
                     aspectRatio: '1 / 1',
-                    boxShadow: '0 4px 14px rgba(0,0,0,0.5)',
+                    boxShadow: logoOverlay.ringColor
+                      ? '0 4px 14px rgba(0,0,0,0.5)'
+                      : undefined,
                     border: logoOverlay.ringColor
                       ? `${Math.max(1.5, stageWidth * 0.003)}px solid ${logoOverlay.ringColor}`
                       : undefined,
+                    backgroundColor: logoOverlay.ringColor
+                      ? '#180107'
+                      : 'transparent',
                   }}
-                  className="pointer-events-none absolute overflow-hidden rounded-full bg-[#180107]"
+                  className="pointer-events-none absolute overflow-hidden rounded-full"
                 >
                   <img
                     src={logoOverlay.src}
                     alt={logoOverlay.alt}
-                    className="block h-full w-full object-cover"
+                    className="block h-full w-full object-contain"
                     draggable={false}
                   />
                 </div>
