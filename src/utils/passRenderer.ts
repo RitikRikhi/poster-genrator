@@ -442,8 +442,26 @@ export async function renderPassToPng(
       : Promise.resolve(null),
   ]);
 
-  const width = Math.max(config.exportWidth, templateImg.naturalWidth || config.fallbackWidth);
-  const height = Math.max(config.exportHeight, templateImg.naturalHeight || config.fallbackHeight);
+  const width = Math.min(
+    2400,
+    Math.max(config.exportWidth, templateImg.naturalWidth || config.fallbackWidth)
+  );
+  const height = Math.min(
+    3000,
+    Math.max(config.exportHeight, templateImg.naturalHeight || config.fallbackHeight)
+  );
+
+  // Guard against corrupted or decompression-bomb images exhausting browser memory
+  const MAX_IMAGE_PIXELS = 64_000_000;
+  if (
+    photoImg.naturalWidth <= 0 ||
+    photoImg.naturalHeight <= 0 ||
+    photoImg.naturalWidth * photoImg.naturalHeight > MAX_IMAGE_PIXELS
+  ) {
+    throw new Error(
+      'This image resolution is unsupported or too large to process safely. Please choose another photograph.'
+    );
+  }
 
   const canvas = document.createElement('canvas');
   canvas.width = width;

@@ -39,6 +39,7 @@ export default function App() {
   const previewSectionRef = useRef<HTMLDivElement>(null);
   const nativeCameraInputRef = useRef<HTMLInputElement>(null);
   const currentPhotoUrlRef = useRef<string | null>(null);
+  const isGeneratingRef = useRef(false);
 
   useEffect(() => {
     currentPhotoUrlRef.current = photoUrl;
@@ -110,6 +111,9 @@ export default function App() {
   };
 
   const handleGenerate = async () => {
+    // Synchronous guard prevents rapid double-clicks from spawning parallel canvas renders
+    if (isGeneratingRef.current) return;
+
     const nextErrors: FormErrors = {};
     const trimmedName = fullName.trim();
     const trimmedUniversity = university.trim();
@@ -133,6 +137,7 @@ export default function App() {
     }
 
     setErrors({});
+    isGeneratingRef.current = true;
     setIsGenerating(true);
 
     try {
@@ -166,6 +171,7 @@ export default function App() {
             : 'Something went wrong while generating your pass. Please try again.',
       });
     } finally {
+      isGeneratingRef.current = false;
       setIsGenerating(false);
     }
   };
