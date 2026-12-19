@@ -99,7 +99,8 @@ export function PassPreview({
     return () => observer.disconnect();
   }, [generatedPass, templateConfig.templateUrl]);
 
-  const { slots, headline, logoOverlay, rolePill, templateUrl } = templateConfig;
+  const { slots, headline, logoOverlay, fromConnector, rolePill, templateUrl } =
+    templateConfig;
 
   const trimmedName = fullName.trim();
   const trimmedUniversity = university.trim();
@@ -269,8 +270,13 @@ export function PassPreview({
             id="preview-heading"
             className="mt-2 font-display text-xl font-semibold tracking-tight text-yuvaan-ivory sm:text-2xl"
           >
-            {generatedPass ? 'Your YUVAAN Pass Is Ready!' : 'Pass Preview'}
+            {generatedPass ? 'Your YUVAAN Pass Is Downloaded!' : 'Pass Preview'}
           </h2>
+          {generatedPass && (
+            <p className="mt-1 font-sans text-xs text-emerald-300/90">
+              Saved automatically to your device — download again or share below.
+            </p>
+          )}
         </div>
 
         {generatedPass && (
@@ -509,6 +515,49 @@ export function PassPreview({
                 )}
               </div>
 
+              {/* Elegant italic serif "— from —" connector between Name & University */}
+              {fromConnector && (
+                <div
+                  aria-hidden="true"
+                  style={{
+                    left: `${fromConnector.centerX}%`,
+                    top: `${fromConnector.y}%`,
+                    height: `${fromConnector.height}%`,
+                    gap: `${Math.max(4, stageWidth * 0.014)}px`,
+                  }}
+                  className="pointer-events-none absolute flex -translate-x-1/2 items-center justify-center"
+                >
+                  <span
+                    style={{
+                      width: `${(fromConnector.lineWidthPercent / 100) * stageWidth}px`,
+                      height: `${Math.max(1, stageWidth * 0.0018)}px`,
+                      backgroundColor: fromConnector.lineColor,
+                    }}
+                    className="block rounded-full"
+                  />
+                  <span
+                    style={{
+                      fontFamily: fromConnector.fontFamily,
+                      fontSize: `${(fromConnector.fontSizePercent / 100) * stageWidth}px`,
+                      fontStyle: 'italic',
+                      fontWeight: 400,
+                      color: fromConnector.color,
+                    }}
+                    className="leading-none whitespace-nowrap"
+                  >
+                    {fromConnector.text}
+                  </span>
+                  <span
+                    style={{
+                      width: `${(fromConnector.lineWidthPercent / 100) * stageWidth}px`,
+                      height: `${Math.max(1, stageWidth * 0.0018)}px`,
+                      backgroundColor: fromConnector.lineColor,
+                    }}
+                    className="block rounded-full"
+                  />
+                </div>
+              )}
+
               {/* Dynamic University Overlay (auto-matched font preset, raised higher) */}
               <div
                 style={{
@@ -661,7 +710,7 @@ export function PassPreview({
               className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[#f48c25] to-[#f7a928] px-5 py-3.5 font-sans text-sm font-semibold text-[#1a0001] shadow-[0_10px_24px_-10px_rgba(244,140,37,0.65)] transition-all hover:brightness-105 active:scale-[0.99]"
             >
               <Download className="h-4 w-4" />
-              Download Pass
+              Download Again
             </button>
 
             <button

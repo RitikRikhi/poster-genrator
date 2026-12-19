@@ -147,6 +147,8 @@ export default function App() {
       });
 
       setGeneratedPass(result);
+      // Immediately download the personalised pass in one click!
+      downloadPassBlob(result.blob, result.filename);
 
       if (window.innerWidth < 1024) {
         window.setTimeout(() => {

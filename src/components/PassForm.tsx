@@ -268,7 +268,7 @@ export function PassForm({
           ) : (
             <>
               <Sparkles className="h-4 w-4 text-[#ffd2d9]" />
-              <span>Generate My Pass</span>
+              <span>Generate &amp; Download Pass</span>
               <ArrowRight className="h-4 w-4 text-white/90 transition-transform duration-200 group-hover:translate-x-0.5" />
             </>
           )}
@@ -277,7 +277,7 @@ export function PassForm({
         {/* Privacy note */}
         <p className="flex items-center justify-center gap-1.5 text-center text-[11px] text-[#cfaea5]">
           <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
-          Processed locally in your browser — never uploaded or stored.
+          One-click PNG download · Processed locally, nothing stored.
         </p>
       </form>
     </section>

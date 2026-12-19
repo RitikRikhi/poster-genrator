@@ -395,6 +395,7 @@ async function ensurePassFontsLoaded(config: PassTemplateConfig): Promise<void> 
   const requests = [
     `${name.fontWeight} 48px ${name.fontFamily}`,
     '400 32px "Libre Baskerville"',
+    'italic 400 28px "Libre Baskerville"',
     '700 32px "Libre Baskerville"',
     '600 32px "Oswald"',
     '700 32px "Oswald"',
@@ -570,6 +571,36 @@ export async function renderPassToPng(
   };
 
   drawFittedText(ctx, data.fullName, config.slots.name, width, height);
+
+  // Elegant italic serif "— from —" separator between participant name and university
+  if (config.fromConnector) {
+    const fc = config.fromConnector;
+    const fontSize = (fc.fontSizePercent / 100) * width;
+    const cx = (fc.centerX / 100) * width;
+    const cy = ((fc.y + fc.height / 2) / 100) * height;
+    const lineW = (fc.lineWidthPercent / 100) * width;
+    const lineGap = fontSize * 0.6;
+
+    ctx.save();
+    ctx.font = `italic 400 ${fontSize}px ${fc.fontFamily}`;
+    ctx.fillStyle = fc.color;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(fc.text, cx, cy);
+
+    const textW = ctx.measureText(fc.text).width;
+    ctx.strokeStyle = fc.lineColor;
+    ctx.lineWidth = Math.max(1.2, width * 0.0018);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(cx - textW / 2 - lineGap - lineW, cy);
+    ctx.lineTo(cx - textW / 2 - lineGap, cy);
+    ctx.moveTo(cx + textW / 2 + lineGap, cy);
+    ctx.lineTo(cx + textW / 2 + lineGap + lineW, cy);
+    ctx.stroke();
+    ctx.restore();
+  }
+
   drawFittedText(ctx, data.university, universitySlot, width, height);
 
   // 6. Draw selected profile badge pill on standard passes (Team Manager has its own artwork ribbon)

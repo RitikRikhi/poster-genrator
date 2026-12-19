@@ -148,6 +148,18 @@ export interface RolePillConfig {
   letterSpacingEm: number;
 }
 
+export interface FromConnectorConfig {
+  text: string;
+  centerX: number;
+  y: number;
+  height: number;
+  lineWidthPercent: number;
+  lineColor: string;
+  color: string;
+  fontFamily: string;
+  fontSizePercent: number;
+}
+
 export interface PassTemplateConfig {
   templateKey: 'standard' | 'team-manager';
   templateUrl: string;
@@ -159,6 +171,7 @@ export interface PassTemplateConfig {
   outputFilePrefix: string;
   headline?: HeadlineOverlayConfig;
   logoOverlay?: LogoOverlayConfig;
+  fromConnector?: FromConnectorConfig;
   rolePill?: RolePillConfig;
   validation: {
     maxFileSizeMB: number;
@@ -216,9 +229,20 @@ export const STANDARD_PASS_TEMPLATE: PassTemplateConfig = {
     widthPercent: 17.5,
     ringColor: 'rgba(255, 255, 255, 0.86)',
   },
+  fromConnector: {
+    text: 'from',
+    centerX: 71.4,
+    y: 54.1,
+    height: 3.1,
+    lineWidthPercent: 6.2,
+    lineColor: 'rgba(122, 18, 48, 0.42)',
+    color: '#8E1C40',
+    fontFamily: '"Libre Baskerville", Georgia, serif',
+    fontSizePercent: 2.35,
+  },
   rolePill: {
     centerX: 71.4,
-    y: 71.8,
+    y: 72.0,
     maxWidth: 44.0,
     height: 4.4,
     bgColor: '#48082C',
@@ -263,16 +287,16 @@ export const STANDARD_PASS_TEMPLATE: PassTemplateConfig = {
       placeholder: 'Your Name',
     },
     university: {
-      /** Positioned slightly higher in the white card space above role badge & dates */
+      /** Clean balanced hero zone below "— from —" and above the role badge */
       x: 47.4,
-      y: 54.4,
+      y: 57.6,
       width: 48.0,
-      maxHeight: 15.6,
+      maxHeight: 13.0,
       align: 'center',
       verticalAlign: 'middle',
       fontFamily: '"Oswald", "Montserrat", sans-serif',
-      fontSizePercent: 4.15,
-      minFontSizePercent: 2.3,
+      fontSizePercent: 4.1,
+      minFontSizePercent: 2.35,
       fontWeight: 600,
       color: '#7A1230',
       lineHeight: 1.2,
@@ -301,9 +325,20 @@ export const TEAM_MANAGER_PASS_TEMPLATE: PassTemplateConfig = {
     /** Transparent crimson AIU emblem centered cleanly on the open cream axis (70.5%) */
     src: '/assets/aiu-seal-maroon.png',
     alt: 'Association of Indian Universities',
-    x: 63.9,
-    y: 70.4,
-    widthPercent: 13.2,
+    x: 64.2,
+    y: 71.2,
+    widthPercent: 12.6,
+  },
+  fromConnector: {
+    text: 'from',
+    centerX: 70.5,
+    y: 57.6,
+    height: 3.0,
+    lineWidthPercent: 6.0,
+    lineColor: 'rgba(91, 6, 30, 0.36)',
+    color: '#8E1C40',
+    fontFamily: '"Libre Baskerville", Georgia, serif',
+    fontSizePercent: 2.25,
   },
   validation: SHARED_VALIDATION,
   slots: {
@@ -322,13 +357,13 @@ export const TEAM_MANAGER_PASS_TEMPLATE: PassTemplateConfig = {
     name: {
       /** Centered on the right cream panel axis (70.54%) below "— 2026-27 —" */
       x: 46.5,
-      y: 50.8,
+      y: 49.9,
       width: 48.0,
-      maxHeight: 8.8,
+      maxHeight: 7.5,
       align: 'center',
       verticalAlign: 'middle',
       fontFamily: '"Libre Baskerville", Georgia, serif',
-      fontSizePercent: 4.45,
+      fontSizePercent: 4.35,
       minFontSizePercent: 2.35,
       fontWeight: 700,
       color: '#5B061E',
@@ -339,16 +374,16 @@ export const TEAM_MANAGER_PASS_TEMPLATE: PassTemplateConfig = {
       placeholder: 'Manager Name',
     },
     university: {
-      /** Centered cleanly between Manager Name and the official AIU seal */
+      /** Centered cleanly between "— from —" and the official AIU seal */
       x: 46.5,
-      y: 59.6,
+      y: 60.8,
       width: 48.0,
-      maxHeight: 10.6,
+      maxHeight: 9.8,
       align: 'center',
       verticalAlign: 'middle',
       fontFamily: '"Oswald", "Montserrat", sans-serif',
       fontSizePercent: 3.9,
-      minFontSizePercent: 2.15,
+      minFontSizePercent: 2.2,
       fontWeight: 600,
       color: '#0F2D59',
       lineHeight: 1.18,
