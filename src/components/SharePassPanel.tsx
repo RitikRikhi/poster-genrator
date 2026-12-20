@@ -54,6 +54,7 @@ interface SharePassPanelProps {
   fullName: string;
   university: string;
   profileLabel?: string | null;
+  designation?: string | null;
 }
 
 const PLATFORM_BUTTONS: Array<{
@@ -100,6 +101,7 @@ export function SharePassPanel({
   fullName,
   university,
   profileLabel,
+  designation,
 }: SharePassPanelProps) {
   const [busyId, setBusyId] = useState<SocialFormatId | 'share' | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -122,6 +124,7 @@ export function SharePassPanel({
         fullName,
         university,
         profileLabel,
+        designation,
       });
       showFeedback(message);
     } catch (error) {
@@ -136,7 +139,7 @@ export function SharePassPanel({
   };
 
   const handleCopyCaption = async () => {
-    const caption = buildShareCaption(fullName, university, profileLabel);
+    const caption = buildShareCaption(fullName, university, profileLabel, designation);
     try {
       await navigator.clipboard.writeText(caption);
       setCopiedCaption(true);
@@ -161,7 +164,7 @@ export function SharePassPanel({
   const handleDirectShare = async () => {
     setBusyId('share');
     try {
-      const caption = buildShareCaption(fullName, university, profileLabel);
+      const caption = buildShareCaption(fullName, university, profileLabel, designation);
       const file = new File([pass.blob], pass.filename, { type: 'image/png' });
       await navigator.share({
         title: 'YUVAAN 2026–27 Digital Attendee Pass',

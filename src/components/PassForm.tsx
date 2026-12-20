@@ -32,6 +32,7 @@ export interface FormErrors {
 interface PassFormProps {
   profile: PassProfileId | null;
   fullName: string;
+  designation: string;
   university: string;
   universityFontMode: UniversityFontMode;
   photoUrl: string | null;
@@ -42,6 +43,7 @@ interface PassFormProps {
   nameInputRef: RefObject<HTMLInputElement | null>;
   onProfileChange: (profile: PassProfileId) => void;
   onFullNameChange: (value: string) => void;
+  onDesignationChange: (value: string) => void;
   onUniversityChange: (value: string) => void;
   onUniversityFontModeChange: (mode: UniversityFontMode) => void;
   onSelectPhoto: (file: File) => void;
@@ -61,6 +63,7 @@ const PROFILE_ICONS: Record<PassProfileId, typeof Users> = {
 export function PassForm({
   profile,
   fullName,
+  designation,
   university,
   universityFontMode,
   photoUrl,
@@ -71,6 +74,7 @@ export function PassForm({
   nameInputRef,
   onProfileChange,
   onFullNameChange,
+  onDesignationChange,
   onUniversityChange,
   onUniversityFontModeChange,
   onSelectPhoto,
@@ -79,7 +83,7 @@ export function PassForm({
   onOpenCamera,
   onSubmit,
 }: PassFormProps) {
-  const { maxNameLength } = PASS_TEMPLATE_CONFIG.validation;
+  const { maxNameLength, maxDesignationLength } = PASS_TEMPLATE_CONFIG.validation;
 
   const handleFormSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -219,6 +223,35 @@ export function PassForm({
               {errors.fullName}
             </p>
           )}
+        </div>
+
+        {/* Designation (Optional — pass dynamically adjusts spacing when filled) */}
+        <div>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <label
+              htmlFor="yuvaan-designation"
+              className="flex items-center gap-2 font-sans text-sm font-semibold text-yuvaan-ivory"
+            >
+              <span>Designation</span>
+              <span className="rounded bg-[#390a1d] px-1.5 py-0.5 font-sans text-[10px] font-medium text-[#d4b0bc] ring-1 ring-[#7c294b]/55">
+                Optional
+              </span>
+            </label>
+            <span className="text-[11px] text-[#c9a9b3]">
+              {designation.length}/{maxDesignationLength}
+            </span>
+          </div>
+          <input
+            id="yuvaan-designation"
+            type="text"
+            autoComplete="organization-title"
+            maxLength={maxDesignationLength}
+            value={designation}
+            onChange={(e) => onDesignationChange(e.target.value)}
+            placeholder="e.g. Vocalist, Cultural Secretary, HOD"
+            disabled={isGenerating}
+            className="w-full rounded-xl border border-[#7c294b]/65 bg-yuvaan-well/90 px-3.5 py-3 font-sans text-sm text-yuvaan-ivory placeholder:text-[#a88692] transition-colors focus:border-yuvaan-orange focus:ring-2 focus:ring-yuvaan-orange/25 focus:outline-none disabled:opacity-60"
+          />
         </div>
 
         {/* University (Searchable Combobox + Auto-Matched Font Style) */}

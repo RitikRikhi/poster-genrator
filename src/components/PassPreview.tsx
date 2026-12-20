@@ -29,6 +29,7 @@ import type { UniversityFontMode } from './UniversitySelect';
 interface PassPreviewProps {
   profile: PassProfileId | null;
   fullName: string;
+  designation: string;
   university: string;
   universityFontMode: UniversityFontMode;
   photoUrl: string | null;
@@ -43,6 +44,7 @@ interface PassPreviewProps {
 export function PassPreview({
   profile,
   fullName,
+  designation,
   university,
   universityFontMode,
   photoUrl,
@@ -99,11 +101,34 @@ export function PassPreview({
     return () => observer.disconnect();
   }, [generatedPass, templateConfig.templateUrl]);
 
-  const { slots, headline, logoOverlay, fromConnector, rolePill, templateUrl } =
-    templateConfig;
+  const {
+    slots,
+    headline,
+    logoOverlay,
+    fromConnector,
+    rolePill,
+    withDesignation,
+    templateUrl,
+  } = templateConfig;
 
   const trimmedName = fullName.trim();
+  const trimmedDesignation = designation.trim();
   const trimmedUniversity = university.trim();
+
+  const compactLayout =
+    trimmedDesignation && withDesignation ? withDesignation : null;
+
+  const activeNameY = compactLayout?.nameY ?? slots.name.y;
+  const activeNameMaxH = compactLayout?.nameMaxHeight ?? slots.name.maxHeight;
+  const activeFromY = compactLayout?.fromY ?? fromConnector?.y ?? 0;
+  const activeFromH = compactLayout?.fromHeight ?? fromConnector?.height ?? 0;
+  const activeFromFontPct =
+    compactLayout?.fromFontSizePercent ?? fromConnector?.fontSizePercent ?? 0;
+  const activeUniY = compactLayout?.universityY ?? slots.university.y;
+  const activeUniMaxH =
+    compactLayout?.universityMaxHeight ?? slots.university.maxHeight;
+  const activeUniFontPct =
+    compactLayout?.universityFontSizePercent ?? slots.university.fontSizePercent;
 
   const uniPreset =
     universityFontMode === 'auto'
@@ -469,9 +494,9 @@ export function PassPreview({
               <div
                 style={{
                   left: `${slots.name.x}%`,
-                  top: `${slots.name.y}%`,
+                  top: `${activeNameY}%`,
                   width: `${slots.name.width}%`,
-                  height: `${slots.name.maxHeight}%`,
+                  height: `${activeNameMaxH}%`,
                   textAlign: slots.name.align,
                   fontFamily: slots.name.fontFamily,
                   fontSize: `${computeFontSize(
@@ -515,14 +540,45 @@ export function PassPreview({
                 )}
               </div>
 
-              {/* Elegant italic serif "— from —" connector between Name & University */}
+              {/* Optional Designation Overlay (only when user fills it in — clean dynamic spacing) */}
+              {compactLayout && (
+                <div
+                  style={{
+                    left: `${compactLayout.designation.x}%`,
+                    top: `${compactLayout.designation.y}%`,
+                    width: `${compactLayout.designation.width}%`,
+                    height: `${compactLayout.designation.maxHeight}%`,
+                    textAlign: compactLayout.designation.align,
+                    fontFamily: compactLayout.designation.fontFamily,
+                    fontSize: `${computeFontSize(
+                      trimmedDesignation,
+                      compactLayout.designation.fontSizePercent,
+                      compactLayout.designation.minFontSizePercent,
+                      26
+                    )}px`,
+                    fontWeight: compactLayout.designation.fontWeight,
+                    color: compactLayout.designation.color,
+                    lineHeight: compactLayout.designation.lineHeight,
+                    letterSpacing: compactLayout.designation.letterSpacingEm
+                      ? `${compactLayout.designation.letterSpacingEm}em`
+                      : undefined,
+                  }}
+                  className="pointer-events-none absolute flex items-center justify-center overflow-hidden"
+                >
+                  <span className="truncate whitespace-nowrap">
+                    {trimmedDesignation}
+                  </span>
+                </div>
+              )}
+
+              {/* Elegant italic serif "— from —" connector between Name/Designation & University */}
               {fromConnector && (
                 <div
                   aria-hidden="true"
                   style={{
                     left: `${fromConnector.centerX}%`,
-                    top: `${fromConnector.y}%`,
-                    height: `${fromConnector.height}%`,
+                    top: `${activeFromY}%`,
+                    height: `${activeFromH}%`,
                     gap: `${Math.max(4, stageWidth * 0.014)}px`,
                   }}
                   className="pointer-events-none absolute flex -translate-x-1/2 items-center justify-center"
@@ -538,7 +594,7 @@ export function PassPreview({
                   <span
                     style={{
                       fontFamily: fromConnector.fontFamily,
-                      fontSize: `${(fromConnector.fontSizePercent / 100) * stageWidth}px`,
+                      fontSize: `${(activeFromFontPct / 100) * stageWidth}px`,
                       fontStyle: 'italic',
                       fontWeight: 400,
                       color: fromConnector.color,
@@ -558,18 +614,18 @@ export function PassPreview({
                 </div>
               )}
 
-              {/* Dynamic University Overlay (auto-matched font preset, raised higher) */}
+              {/* Dynamic University Overlay (auto-matched font preset) */}
               <div
                 style={{
                   left: `${slots.university.x}%`,
-                  top: `${slots.university.y}%`,
+                  top: `${activeUniY}%`,
                   width: `${slots.university.width}%`,
-                  height: `${slots.university.maxHeight}%`,
+                  height: `${activeUniMaxH}%`,
                   textAlign: slots.university.align,
                   fontFamily: uniPreset.fontFamily,
                   fontSize: `${computeFontSize(
                     trimmedUniversity,
-                    slots.university.fontSizePercent * uniPreset.sizeScale,
+                    activeUniFontPct * uniPreset.sizeScale,
                     slots.university.minFontSizePercent * uniPreset.sizeScale,
                     24
                   )}px`,
@@ -728,6 +784,7 @@ export function PassPreview({
             fullName={trimmedName}
             university={trimmedUniversity}
             profileLabel={selectedProfile?.label}
+            designation={trimmedDesignation || null}
           />
         </>
       )}

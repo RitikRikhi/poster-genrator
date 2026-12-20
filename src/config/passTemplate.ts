@@ -173,10 +173,23 @@ export interface PassTemplateConfig {
   logoOverlay?: LogoOverlayConfig;
   fromConnector?: FromConnectorConfig;
   rolePill?: RolePillConfig;
+  /** Compact spacing overrides applied ONLY when the user fills in a designation */
+  withDesignation?: {
+    nameY?: number;
+    nameMaxHeight?: number;
+    designation: TextSlotConfig;
+    fromY: number;
+    fromHeight: number;
+    fromFontSizePercent: number;
+    universityY: number;
+    universityMaxHeight: number;
+    universityFontSizePercent: number;
+  };
   validation: {
     maxFileSizeMB: number;
     allowedTypes: readonly string[];
     maxNameLength: number;
+    maxDesignationLength: number;
     maxUniversityLength: number;
   };
   slots: {
@@ -190,6 +203,7 @@ const SHARED_VALIDATION = {
   maxFileSizeMB: 10,
   allowedTypes: ['image/jpeg', 'image/png', 'image/webp'] as const,
   maxNameLength: 60,
+  maxDesignationLength: 48,
   maxUniversityLength: 90,
 };
 
@@ -252,6 +266,32 @@ export const STANDARD_PASS_TEMPLATE: PassTemplateConfig = {
     fontSizePercent: 2.35,
     fontWeight: 600,
     letterSpacingEm: 0.09,
+  },
+  withDesignation: {
+    designation: {
+      x: 47.4,
+      y: 53.9,
+      width: 48.0,
+      maxHeight: 3.1,
+      align: 'center',
+      verticalAlign: 'middle',
+      fontFamily: '"Poppins", system-ui, sans-serif',
+      fontSizePercent: 2.3,
+      minFontSizePercent: 1.5,
+      fontWeight: 600,
+      color: '#3A1459',
+      lineHeight: 1.1,
+      letterSpacingEm: 0.01,
+      textTransform: 'none',
+      maxLines: 1,
+      placeholder: 'Designation',
+    },
+    fromY: 57.6,
+    fromHeight: 3.0,
+    fromFontSizePercent: 2.6,
+    universityY: 61.3,
+    universityMaxHeight: 9.8,
+    universityFontSizePercent: 3.85,
   },
   validation: SHARED_VALIDATION,
   slots: {
@@ -339,6 +379,34 @@ export const TEAM_MANAGER_PASS_TEMPLATE: PassTemplateConfig = {
     color: '#8E1C40',
     fontFamily: '"Libre Baskerville", Georgia, serif',
     fontSizePercent: 2.95,
+  },
+  withDesignation: {
+    nameY: 48.2,
+    nameMaxHeight: 6.1,
+    designation: {
+      x: 46.5,
+      y: 54.6,
+      width: 48.0,
+      maxHeight: 2.9,
+      align: 'center',
+      verticalAlign: 'middle',
+      fontFamily: '"Poppins", system-ui, sans-serif',
+      fontSizePercent: 2.25,
+      minFontSizePercent: 1.45,
+      fontWeight: 600,
+      color: '#5C2C3A',
+      lineHeight: 1.1,
+      letterSpacingEm: 0.01,
+      textTransform: 'none',
+      maxLines: 1,
+      placeholder: 'Designation',
+    },
+    fromY: 58.1,
+    fromHeight: 2.9,
+    fromFontSizePercent: 2.55,
+    universityY: 61.5,
+    universityMaxHeight: 8.8,
+    universityFontSizePercent: 3.7,
   },
   validation: SHARED_VALIDATION,
   slots: {

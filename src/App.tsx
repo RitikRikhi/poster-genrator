@@ -21,6 +21,7 @@ import {
 export default function App() {
   const [profile, setProfile] = useState<PassProfileId | null>(null);
   const [fullName, setFullName] = useState('');
+  const [designation, setDesignation] = useState('');
   const [university, setUniversity] = useState('');
   const [universityFontMode, setUniversityFontMode] =
     useState<UniversityFontMode>('auto');
@@ -68,6 +69,12 @@ export default function App() {
     setFullName(value);
     invalidateGeneratedPass();
     setErrors((prev) => ({ ...prev, fullName: undefined, general: undefined }));
+  };
+
+  const handleDesignationChange = (value: string) => {
+    setDesignation(value);
+    invalidateGeneratedPass();
+    setErrors((prev) => ({ ...prev, general: undefined }));
   };
 
   const handleUniversityChange = (value: string) => {
@@ -144,6 +151,7 @@ export default function App() {
       const result = await renderPassToPng({
         profile: profile!,
         fullName: trimmedName,
+        designation: designation.trim() || undefined,
         university: trimmedUniversity,
         universityFontPreset:
           universityFontMode === 'auto' ? undefined : universityFontMode,
@@ -187,6 +195,7 @@ export default function App() {
     }
     setProfile(null);
     setFullName('');
+    setDesignation('');
     setUniversity('');
     setUniversityFontMode('auto');
     setPhotoUrl(null);
@@ -224,6 +233,7 @@ export default function App() {
             <PassForm
               profile={profile}
               fullName={fullName}
+              designation={designation}
               university={university}
               universityFontMode={universityFontMode}
               photoUrl={photoUrl}
@@ -234,6 +244,7 @@ export default function App() {
               nameInputRef={nameInputRef}
               onProfileChange={handleProfileChange}
               onFullNameChange={handleFullNameChange}
+              onDesignationChange={handleDesignationChange}
               onUniversityChange={handleUniversityChange}
               onUniversityFontModeChange={handleUniversityFontModeChange}
               onSelectPhoto={handleSelectPhoto}
@@ -248,6 +259,7 @@ export default function App() {
             <PassPreview
               profile={profile}
               fullName={fullName}
+              designation={designation}
               university={university}
               universityFontMode={universityFontMode}
               photoUrl={photoUrl}

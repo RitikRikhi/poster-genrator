@@ -30,6 +30,7 @@ export const DEFAULT_PHOTO_TRANSFORM: PhotoTransform = {
 
 export interface PassData {
   fullName: string;
+  designation?: string;
   university: string;
   /** Required participant role / profile */
   profile?: PassProfileId | null;
@@ -572,30 +573,60 @@ export async function renderPassToPng(
     setLetterSpacing(ctx, '0px');
   }
 
-  // 5. Draw participant's Full Name & University (using matched institutional font preset)
+  // 5. Draw participant's Full Name, optional Designation, "— from —", and University
+  const trimmedDesignation = data.designation?.trim() ?? '';
+  const compactLayout =
+    trimmedDesignation && config.withDesignation ? config.withDesignation : null;
+
+  const nameSlot: TextSlotConfig = compactLayout
+    ? {
+        ...config.slots.name,
+        y: compactLayout.nameY ?? config.slots.name.y,
+        maxHeight: compactLayout.nameMaxHeight ?? config.slots.name.maxHeight,
+      }
+    : config.slots.name;
+
   const uniPreset = data.universityFontPreset
     ? UNIVERSITY_FONT_PRESETS[data.universityFontPreset]
     : resolveUniversityFontPreset(data.university);
 
+  const uniBaseFont = compactLayout
+    ? compactLayout.universityFontSizePercent
+    : config.slots.university.fontSizePercent;
+
   const universitySlot: TextSlotConfig = {
     ...config.slots.university,
+    y: compactLayout ? compactLayout.universityY : config.slots.university.y,
+    maxHeight: compactLayout
+      ? compactLayout.universityMaxHeight
+      : config.slots.university.maxHeight,
     fontFamily: uniPreset.fontFamily,
     fontWeight: uniPreset.fontWeight,
-    fontSizePercent: config.slots.university.fontSizePercent * uniPreset.sizeScale,
+    fontSizePercent: uniBaseFont * uniPreset.sizeScale,
     minFontSizePercent:
       config.slots.university.minFontSizePercent * uniPreset.sizeScale,
     letterSpacingEm: uniPreset.letterSpacingEm,
     textTransform: uniPreset.textTransform,
   };
 
-  drawFittedText(ctx, data.fullName, config.slots.name, width, height);
+  drawFittedText(ctx, data.fullName, nameSlot, width, height);
 
-  // Elegant italic serif "— from —" separator between participant name and university
+  if (compactLayout) {
+    drawFittedText(ctx, trimmedDesignation, compactLayout.designation, width, height);
+  }
+
+  // Elegant italic serif "— from —" separator between participant name/designation and university
   if (config.fromConnector) {
     const fc = config.fromConnector;
-    const fontSize = (fc.fontSizePercent / 100) * width;
+    const fcY = compactLayout ? compactLayout.fromY : fc.y;
+    const fcH = compactLayout ? compactLayout.fromHeight : fc.height;
+    const fcFontPct = compactLayout
+      ? compactLayout.fromFontSizePercent
+      : fc.fontSizePercent;
+
+    const fontSize = (fcFontPct / 100) * width;
     const cx = (fc.centerX / 100) * width;
-    const cy = ((fc.y + fc.height / 2) / 100) * height;
+    const cy = ((fcY + fcH / 2) / 100) * height;
     const lineW = (fc.lineWidthPercent / 100) * width;
     const lineGap = fontSize * 0.6;
 
