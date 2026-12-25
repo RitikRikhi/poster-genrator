@@ -126,7 +126,7 @@ export default function App() {
     const trimmedUniversity = university.trim();
 
     if (!profile) {
-      nextErrors.profile = 'Please select your profile (Participant, Accompanist, or Team Manager).';
+      nextErrors.profile = 'Please select your profile before generating your pass.';
     }
     if (!trimmedName) {
       nextErrors.fullName = 'Please enter your full name.';

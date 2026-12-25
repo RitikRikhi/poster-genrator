@@ -4,6 +4,7 @@ import {
   Award,
   Briefcase,
   Check,
+  Crown,
   Loader2,
   Music2,
   ShieldCheck,
@@ -58,6 +59,7 @@ const PROFILE_ICONS: Record<PassProfileId, typeof Users> = {
   'student-accompanist': Music2,
   'professional-accompanist': Briefcase,
   'team-manager': Users,
+  director: Crown,
 };
 
 export function PassForm({
@@ -111,7 +113,7 @@ export function PassForm({
       </div>
 
       <form onSubmit={handleFormSubmit} noValidate className="space-y-5">
-        {/* Profile / Role Selector (Required — 4 Options) */}
+        {/* Profile / Role Selector (Required — 5 Options) */}
         <div>
           <label className="mb-2 block font-sans text-sm font-semibold text-yuvaan-ivory">
             Select Your Profile <span className="text-yuvaan-orange">*</span>
@@ -125,6 +127,7 @@ export function PassForm({
               const Icon = PROFILE_ICONS[item.id];
               const isSelected = profile === item.id;
               const isTeamManager = item.id === 'team-manager';
+              const isDirector = item.id === 'director';
               return (
                 <button
                   key={item.id}
@@ -134,6 +137,8 @@ export function PassForm({
                   disabled={isGenerating}
                   onClick={() => onProfileChange(item.id)}
                   className={`group relative flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all disabled:opacity-60 ${
+                    isDirector ? 'col-span-2 items-center' : ''
+                  } ${
                     isSelected
                       ? isTeamManager
                         ? 'border-[#ff7f9d] bg-gradient-to-br from-[#6e0f2e]/95 to-[#41071a]/95 shadow-[0_6px_18px_-8px_rgba(235,60,110,0.65)] ring-1 ring-[#ff9cb4]/50'

@@ -13,7 +13,8 @@ export type PassProfileId =
   | 'participant'
   | 'student-accompanist'
   | 'professional-accompanist'
-  | 'team-manager';
+  | 'team-manager'
+  | 'director';
 
 export interface PassProfileOption {
   id: PassProfileId;
@@ -51,6 +52,13 @@ export const PASS_PROFILES: readonly PassProfileOption[] = [
     shortLabel: 'Team Manager',
     description: 'Special pass',
     templateKey: 'team-manager',
+  },
+  {
+    id: 'director',
+    label: 'Director',
+    shortLabel: 'Director',
+    description: 'Leadership / head',
+    templateKey: 'standard',
   },
 ];
 
