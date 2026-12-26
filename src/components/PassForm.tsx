@@ -6,7 +6,9 @@ import {
   Check,
   Crown,
   Loader2,
+  Mic2,
   Music2,
+  Shield,
   ShieldCheck,
   Sparkles,
   Users,
@@ -60,6 +62,8 @@ const PROFILE_ICONS: Record<PassProfileId, typeof Users> = {
   'professional-accompanist': Briefcase,
   'team-manager': Users,
   director: Crown,
+  host: Mic2,
+  organiser: Shield,
 };
 
 export function PassForm({
@@ -113,7 +117,7 @@ export function PassForm({
       </div>
 
       <form onSubmit={handleFormSubmit} noValidate className="space-y-5">
-        {/* Profile / Role Selector (Required — 5 Options) */}
+        {/* Profile / Role Selector (Required — 7 Options) */}
         <div>
           <label className="mb-2 block font-sans text-sm font-semibold text-yuvaan-ivory">
             Select Your Profile <span className="text-yuvaan-orange">*</span>
@@ -123,11 +127,13 @@ export function PassForm({
             aria-label="Select your YUVAAN profile"
             className="grid grid-cols-2 gap-2.5"
           >
-            {PASS_PROFILES.map((item) => {
+            {PASS_PROFILES.map((item, idx) => {
               const Icon = PROFILE_ICONS[item.id];
               const isSelected = profile === item.id;
               const isTeamManager = item.id === 'team-manager';
-              const isDirector = item.id === 'director';
+              const isOddLast =
+                idx === PASS_PROFILES.length - 1 &&
+                PASS_PROFILES.length % 2 === 1;
               return (
                 <button
                   key={item.id}
@@ -137,7 +143,7 @@ export function PassForm({
                   disabled={isGenerating}
                   onClick={() => onProfileChange(item.id)}
                   className={`group relative flex cursor-pointer items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-all disabled:opacity-60 ${
-                    isDirector ? 'col-span-2 items-center' : ''
+                    isOddLast ? 'col-span-2 items-center' : ''
                   } ${
                     isSelected
                       ? isTeamManager
