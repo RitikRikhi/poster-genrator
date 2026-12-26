@@ -66,7 +66,7 @@ export const PASS_PROFILES: readonly PassProfileOption[] = [
     id: 'host',
     label: 'Host',
     shortLabel: 'Host',
-    description: 'Event anchor / host',
+    description: 'Event host',
     templateKey: 'standard',
   },
   {
