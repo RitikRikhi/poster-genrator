@@ -266,12 +266,12 @@ export const STANDARD_PASS_TEMPLATE: PassTemplateConfig = {
     ringColor: 'rgba(255, 255, 255, 0.86)',
   },
   watermark: {
-    /** Subtle low-opacity DSA media crew watermark right under CGC University logo */
+    /** Centered prominently above the octagonal photo frame glow (opacity unchanged) */
     src: '/assets/dsa-watermark.png',
     alt: 'DSA media crew',
-    x: 13.55,
-    y: 23.6,
-    widthPercent: 21.0,
+    x: 13.88,
+    y: 25.0,
+    widthPercent: 24.0,
     opacity: 0.42,
   },
   fromConnector: {
@@ -401,12 +401,12 @@ export const TEAM_MANAGER_PASS_TEMPLATE: PassTemplateConfig = {
     widthPercent: 12.2,
   },
   watermark: {
-    /** Subtle low-opacity DSA media crew watermark under CGC University logo */
+    /** Kept inside dark crowd band above the octagon, clear of white diagonal stripe (opacity unchanged) */
     src: '/assets/dsa-watermark.png',
     alt: 'DSA media crew',
-    x: 11.8,
-    y: 17.8,
-    widthPercent: 20.5,
+    x: 5.6,
+    y: 26.2,
+    widthPercent: 22.0,
     opacity: 0.44,
   },
   fromConnector: {
