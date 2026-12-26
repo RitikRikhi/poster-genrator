@@ -105,6 +105,7 @@ export function PassPreview({
     slots,
     headline,
     logoOverlay,
+    watermark,
     fromConnector,
     rolePill,
     withDesignation,
@@ -461,6 +462,23 @@ export function PassPreview({
                     draggable={false}
                   />
                 </div>
+              )}
+
+              {/* Subtle low-opacity DSA media crew watermark under CGC University logo */}
+              {watermark && (
+                <img
+                  src={watermark.src}
+                  alt={watermark.alt}
+                  aria-hidden="true"
+                  style={{
+                    left: `${watermark.x}%`,
+                    top: `${watermark.y}%`,
+                    width: `${watermark.widthPercent}%`,
+                    opacity: watermark.opacity,
+                  }}
+                  className="pointer-events-none absolute h-auto object-contain"
+                  draggable={false}
+                />
               )}
 
               {/* Official Headline Overlay (Standard Pass only) */}

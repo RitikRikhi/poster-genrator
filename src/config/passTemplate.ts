@@ -142,6 +142,19 @@ export interface LogoOverlayConfig {
   ringColor?: string;
 }
 
+export interface WatermarkOverlayConfig {
+  src: string;
+  alt: string;
+  /** Left edge as % of template width */
+  x: number;
+  /** Top edge as % of template height */
+  y: number;
+  /** Width as % of template width (height preserves natural aspect ratio) */
+  widthPercent: number;
+  /** Subtle low opacity (0–1) */
+  opacity: number;
+}
+
 export interface RolePillConfig {
   centerX: number;
   y: number;
@@ -179,6 +192,7 @@ export interface PassTemplateConfig {
   outputFilePrefix: string;
   headline?: HeadlineOverlayConfig;
   logoOverlay?: LogoOverlayConfig;
+  watermark?: WatermarkOverlayConfig;
   fromConnector?: FromConnectorConfig;
   rolePill?: RolePillConfig;
   /** Compact spacing overrides applied ONLY when the user fills in a designation */
@@ -250,6 +264,15 @@ export const STANDARD_PASS_TEMPLATE: PassTemplateConfig = {
     y: 77.6,
     widthPercent: 17.5,
     ringColor: 'rgba(255, 255, 255, 0.86)',
+  },
+  watermark: {
+    /** Subtle low-opacity DSA media crew watermark right under CGC University logo */
+    src: '/assets/dsa-watermark.png',
+    alt: 'DSA media crew',
+    x: 13.55,
+    y: 23.6,
+    widthPercent: 21.0,
+    opacity: 0.42,
   },
   fromConnector: {
     text: 'from',
@@ -376,6 +399,15 @@ export const TEAM_MANAGER_PASS_TEMPLATE: PassTemplateConfig = {
     x: 64.4,
     y: 71.4,
     widthPercent: 12.2,
+  },
+  watermark: {
+    /** Subtle low-opacity DSA media crew watermark under CGC University logo */
+    src: '/assets/dsa-watermark.png',
+    alt: 'DSA media crew',
+    x: 11.8,
+    y: 17.8,
+    widthPercent: 20.5,
+    opacity: 0.44,
   },
   fromConnector: {
     text: 'from',

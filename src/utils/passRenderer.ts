@@ -427,7 +427,7 @@ export async function renderPassToPng(
   const config = configOverride ?? getTemplateConfigForProfile(data.profile ?? null);
   await ensurePassFontsLoaded(config);
 
-  const [templateImg, photoImg, logoImg] = await Promise.all([
+  const [templateImg, photoImg, logoImg, watermarkImg] = await Promise.all([
     loadImage(config.templateUrl).catch(() => {
       throw new Error(
         'Could not load the pass template image. Please ensure the template file is available.'
@@ -440,6 +440,9 @@ export async function renderPassToPng(
     }),
     config.logoOverlay
       ? loadImage(config.logoOverlay.src).catch(() => null)
+      : Promise.resolve(null),
+    config.watermark
+      ? loadImage(config.watermark.src).catch(() => null)
       : Promise.resolve(null),
   ]);
 
@@ -547,6 +550,20 @@ export async function renderPassToPng(
     } else {
       ctx.drawImage(logoImg, lx, ly, ld, ld);
     }
+  }
+
+  // 3b. Draw subtle low-opacity DSA media crew watermark under CGC University logo
+  if (config.watermark && watermarkImg && watermarkImg.naturalWidth > 0) {
+    const wm = config.watermark;
+    const wx = (wm.x / 100) * width;
+    const wy = (wm.y / 100) * height;
+    const ww = (wm.widthPercent / 100) * width;
+    const wh = ww * (watermarkImg.naturalHeight / watermarkImg.naturalWidth);
+
+    ctx.save();
+    ctx.globalAlpha = wm.opacity;
+    ctx.drawImage(watermarkImg, wx, wy, ww, wh);
+    ctx.restore();
   }
 
   // 4. Draw official headline ("I AM ATTENDING / YUVAAN 2026–27!!")
