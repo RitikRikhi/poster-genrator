@@ -307,12 +307,12 @@ export function PassForm({
           {isGenerating ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin text-white" />
-              <span>Generating Your Pass…</span>
+              <span>Generating Your Poster…</span>
             </>
           ) : (
             <>
               <Sparkles className="h-4 w-4 text-[#ffd2d9]" />
-              <span>Generate &amp; Download Pass</span>
+              <span>Generate &amp; Download Poster</span>
               <ArrowRight className="h-4 w-4 text-white/90 transition-transform duration-200 group-hover:translate-x-0.5" />
             </>
           )}

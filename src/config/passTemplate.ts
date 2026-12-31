@@ -52,7 +52,7 @@ export const PASS_PROFILES: readonly PassProfileOption[] = [
     id: 'team-manager',
     label: 'Team Manager',
     shortLabel: 'Team Manager',
-    description: 'Special pass',
+    description: 'Special poster',
     templateKey: 'team-manager',
   },
   {
@@ -257,7 +257,7 @@ export const STANDARD_PASS_TEMPLATE: PassTemplateConfig = {
   fallbackHeight: 1024,
   exportWidth: 1080,
   exportHeight: 1350,
-  outputFilePrefix: 'yuvaan-2026-pass',
+  outputFilePrefix: 'yuvaan-2026-poster',
   headline: {
     lines: ['I AM ATTENDING', 'YUVAAN 2026–27!!'],
     x: 47.4,
@@ -273,13 +273,12 @@ export const STANDARD_PASS_TEMPLATE: PassTemplateConfig = {
     italic: true,
   },
   logoOverlay: {
-    /** Official AIU seal centered dead-under the octagonal photo frame */
+    /** Official single-circle AIU seal centered dead-under the octagonal photo frame */
     src: '/assets/aiu-seal-badge.png',
     alt: 'Association of Indian Universities',
     x: 17.13,
     y: 77.6,
     widthPercent: 17.5,
-    ringColor: 'rgba(255, 255, 255, 0.86)',
   },
   watermark: {
     /** Dark burgundy DSA media crew watermark between AIU seal and 4–8 Jan dates */
@@ -407,7 +406,7 @@ export const TEAM_MANAGER_PASS_TEMPLATE: PassTemplateConfig = {
   fallbackHeight: 2000,
   exportWidth: 1080,
   exportHeight: 1350,
-  outputFilePrefix: 'yuvaan-2026-team-manager-pass',
+  outputFilePrefix: 'yuvaan-2026-team-manager-poster',
   logoOverlay: {
     /** Transparent crimson AIU emblem centered cleanly on the open cream axis (70.5%) */
     src: '/assets/aiu-seal-maroon.png',

@@ -131,7 +131,7 @@ export function SharePassPanel({
       showFeedback(
         error instanceof Error
           ? error.message
-          : 'Could not prepare the image for sharing. Please try Download Pass.'
+          : 'Could not prepare the image for sharing. Please try Download Again.'
       );
     } finally {
       setBusyId(null);
@@ -154,10 +154,10 @@ export function SharePassPanel({
     const ok = await copyImageBlobToClipboard(pass.blob);
     if (ok) {
       setCopiedImage(true);
-      showFeedback('Pass image copied — press Ctrl+V to paste anywhere!');
+      showFeedback('Poster image copied — press Ctrl+V to paste anywhere!');
       window.setTimeout(() => setCopiedImage(false), 2200);
     } else {
-      showFeedback('Clipboard image copy is unavailable — use Download Pass instead.');
+      showFeedback('Clipboard image copy is unavailable — use Download Again instead.');
     }
   };
 
@@ -167,11 +167,11 @@ export function SharePassPanel({
       const caption = buildShareCaption(fullName, university, profileLabel, designation);
       const file = new File([pass.blob], pass.filename, { type: 'image/png' });
       await navigator.share({
-        title: 'YUVAAN 2026–27 Digital Attendee Pass',
+        title: 'YUVAAN 2026–27 Personalised Poster',
         text: caption,
         files: [file],
       });
-      showFeedback('Pass shared!');
+      showFeedback('Poster shared!');
     } catch (err) {
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
         showFeedback('Direct sharing cancelled or unavailable on this browser.');
@@ -188,7 +188,7 @@ export function SharePassPanel({
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-condensed text-[11px] font-semibold tracking-[0.1em] text-yuvaan-gold uppercase">
-            Share Your Official Pass
+            Share Your Personalised Poster
           </p>
           <p className="font-sans text-[11px] text-[#c9a9b3]">
             Auto-sized for every platform with zero cropping
@@ -266,7 +266,7 @@ export function SharePassPanel({
           ) : (
             <Share2 className="h-3.5 w-3.5 text-yuvaan-gold" />
           )}
-          Share Pass with Any App
+          Share Poster with Any App
         </button>
       )}
 

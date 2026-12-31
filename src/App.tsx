@@ -126,7 +126,7 @@ export default function App() {
     const trimmedUniversity = university.trim();
 
     if (!profile) {
-      nextErrors.profile = 'Please select your profile before generating your pass.';
+      nextErrors.profile = 'Please select your profile before generating your poster.';
     }
     if (!trimmedName) {
       nextErrors.fullName = 'Please enter your full name.';
@@ -135,7 +135,7 @@ export default function App() {
       nextErrors.university = 'Please select or enter your university name.';
     }
     if (!photoUrl) {
-      nextErrors.photo = 'Please upload a photograph for your pass.';
+      nextErrors.photo = 'Please upload a photograph for your poster.';
     }
 
     if (Object.keys(nextErrors).length > 0) {
@@ -176,7 +176,7 @@ export default function App() {
         general:
           error instanceof Error
             ? error.message
-            : 'Something went wrong while generating your pass. Please try again.',
+            : 'Something went wrong while generating your poster. Please try again.',
       });
     } finally {
       isGeneratingRef.current = false;
@@ -218,12 +218,12 @@ export default function App() {
         {/* Compact Page Title */}
         <div className="mb-7 text-center sm:mb-9">
           <h1 className="font-display text-2xl font-extrabold tracking-tight text-yuvaan-ivory sm:text-4xl">
-            Digital Attendee Pass Generator
+            Personalised Poster
           </h1>
           <p className="mx-auto mt-2 max-w-xl font-sans text-sm font-normal text-[#d9beb6] sm:text-base">
             Create your personalised{' '}
             <strong className="font-semibold text-yuvaan-gold">YUVAAN 2026–27</strong>{' '}
-            pass in under 30 seconds — enter your details, upload your photo, and download.
+            poster in under 30 seconds — enter your details, upload your photo, and download.
           </p>
         </div>
 

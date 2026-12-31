@@ -43,7 +43,7 @@ export class ErrorBoundary extends Component<
               Something went wrong
             </h1>
             <p className="mt-2 font-sans text-sm text-[#d2b6bd]">
-              We hit an unexpected issue displaying the pass generator. Reload the
+              We hit an unexpected issue displaying the personalised poster page. Reload the
               page to continue — your photo is never uploaded or stored.
             </p>
             <button

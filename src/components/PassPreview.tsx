@@ -296,7 +296,7 @@ export function PassPreview({
             id="preview-heading"
             className="mt-2 font-display text-xl font-semibold tracking-tight text-yuvaan-ivory sm:text-2xl"
           >
-            {generatedPass ? 'Your YUVAAN Pass Is Downloaded!' : 'Pass Preview'}
+            {generatedPass ? 'Your Personalised Poster Is Downloaded!' : 'Poster Preview'}
           </h2>
           {generatedPass && (
             <p className="mt-1 font-sans text-xs text-emerald-300/90">
@@ -321,7 +321,7 @@ export function PassPreview({
           {generatedPass ? (
             <img
               src={generatedPass.dataUrl}
-              alt={`Generated YUVAAN 2026–27 pass for ${trimmedName || 'attendee'}`}
+              alt={`Generated YUVAAN 2026–27 personalised poster for ${trimmedName || 'participant'}`}
               className="animate-fade-up block h-full w-full object-contain"
             />
           ) : (
@@ -330,7 +330,7 @@ export function PassPreview({
               {templateFailed ? (
                 <div className="flex h-full w-full flex-col items-center justify-center bg-[#faf7f4] p-6 text-center text-sm text-[#6d5c57]">
                   <p className="font-semibold text-[#5e0902]">
-                    Pass template could not be loaded.
+                    Poster template could not be loaded.
                   </p>
                   <p className="mt-1 text-xs">
                     Ensure <code>{templateUrl}</code> exists in your <code>public</code> folder.
@@ -340,7 +340,7 @@ export function PassPreview({
                 <img
                   key={templateUrl}
                   src={templateUrl}
-                  alt={`Official YUVAAN 2026–27 ${selectedProfile?.label ?? ''} pass template`}
+                  alt={`Official YUVAAN 2026–27 ${selectedProfile?.label ?? ''} poster template`}
                   onLoad={(e) => {
                     const img = e.currentTarget;
                     if (img.naturalWidth > 0 && img.naturalHeight > 0) {
@@ -774,7 +774,7 @@ export function PassPreview({
         ) : (
           !generatedPass && (
             <p className="mt-4 text-center font-sans text-xs font-normal text-yuvaan-muted">
-              Your personalised YUVAAN pass will appear here.
+              Your personalised YUVAAN poster will appear here.
             </p>
           )
         )}
@@ -799,7 +799,7 @@ export function PassPreview({
               className="inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-[#752e26] bg-[#310907] px-5 py-3.5 font-sans text-sm font-semibold text-yuvaan-ivory transition-colors hover:border-yuvaan-gold/50 hover:bg-[#410e0a]"
             >
               <RotateCcw className="h-4 w-4" />
-              Create Another Pass
+              Create Another Poster
             </button>
           </div>
 

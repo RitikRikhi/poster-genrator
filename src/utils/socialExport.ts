@@ -196,7 +196,7 @@ export async function renderSocialVariant(
     // Top eyebrow
     ctx.font = '600 28px "Oswald", "Montserrat", sans-serif';
     ctx.fillStyle = '#f7a928';
-    ctx.fillText('OFFICIAL DIGITAL ATTENDEE PASS', spec.width / 2, drawY * 0.48);
+    ctx.fillText('OFFICIAL PERSONALISED POSTER', spec.width / 2, drawY * 0.48);
 
     // Top heading
     ctx.font = '800 54px "Montserrat", "Poppins", sans-serif';
@@ -283,7 +283,7 @@ export async function transferPassToPlatform(options: {
   if (canNativeShareFile(variant.blob, variant.filename)) {
     try {
       await navigator.share({
-        title: 'YUVAAN 2026–27 Digital Attendee Pass',
+        title: 'YUVAAN 2026–27 Personalised Poster',
         text: caption,
         files: [file],
       });
