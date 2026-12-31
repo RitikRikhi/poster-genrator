@@ -42,8 +42,7 @@ export function Header() {
             <img
               src={BRAND_ASSETS.aiuLogo}
               alt="Association of Indian Universities"
-              className="h-12 w-12 rounded-full object-contain sm:h-[76px] sm:w-[76px] md:h-[88px] md:w-[88px] lg:h-[94px] lg:w-[94px]"
-              style={{ mixBlendMode: 'lighten' }}
+              className="h-12 w-12 object-contain sm:h-[76px] sm:w-[76px] md:h-[88px] md:w-[88px] lg:h-[94px] lg:w-[94px]"
             />
           </div>
         </div>

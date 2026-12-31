@@ -446,9 +446,6 @@ export function PassPreview({
                     boxShadow: logoOverlay.ringColor
                       ? '0 4px 14px rgba(0,0,0,0.5)'
                       : undefined,
-                    border: logoOverlay.ringColor
-                      ? `${Math.max(1.5, stageWidth * 0.003)}px solid ${logoOverlay.ringColor}`
-                      : undefined,
                     backgroundColor: logoOverlay.ringColor
                       ? '#180107'
                       : 'transparent',
@@ -461,6 +458,15 @@ export function PassPreview({
                     className="block h-full w-full object-contain"
                     draggable={false}
                   />
+                  {logoOverlay.ringColor && (
+                    <span
+                      aria-hidden="true"
+                      style={{
+                        boxShadow: `inset 0 0 0 ${Math.max(1.5, stageWidth * 0.003)}px ${logoOverlay.ringColor}`,
+                      }}
+                      className="pointer-events-none absolute inset-0 rounded-full"
+                    />
+                  )}
                 </div>
               )}
 
